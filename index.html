@@ -2090,9 +2090,14 @@ function renderObjComissao(){
       <td class="num"><input type="number" step="any" class="real-in" data-pct="${p.chave}" value="${p.pct}" style="width:80px"></td>
       <td class="num" data-ideal="${p.chave}"></td>
       <td class="num"><input type="number" step="any" class="real-in" data-real="${p.chave}" value="${O.valorReal[p.chave]||0}"></td>
-    </tr>`).join('');
+    </tr>${p.chave==='essencial'?`<tr style="background:var(--blue-dim)">
+      <td style="font-weight:700;color:var(--blue)">↳ Restante para distribuir (comissão − Essencial)</td>
+      <td></td>
+      <td class="num" style="font-weight:700" id="objIdealRestante"></td>
+      <td class="num" style="font-weight:700"><div id="objRealRestante"></div><div id="objRealRestanteSub" style="font-size:11px;font-weight:500"></div></td>
+    </tr>`:''}`).join('');
   $('#objComissaoTbl').innerHTML=`<thead><tr><th>Objetivo</th><th class="num">%</th><th class="num">Valor Ideal</th><th class="num">Valor Real</th></tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr><td style="font-weight:700">Total investimento (exclui Essencial)</td><td></td><td class="num" style="font-weight:700" id="objIdealTotal"></td><td class="num" style="font-weight:700" id="objRealTotal"></td></tr></tfoot>`;
+    <tfoot><tr><td style="font-weight:700">Total investimento (exclui Essencial)</td><td class="num" style="font-weight:700" id="objPctTotal"></td><td class="num" style="font-weight:700" id="objIdealTotal"></td><td class="num" style="font-weight:700" id="objRealTotal"></td></tr></tfoot>`;
   $$('#objComissaoTbl [data-real]').forEach(inp=>inp.oninput=()=>{ O.valorReal[inp.dataset.real]=parseFloat(inp.value)||0; save(); updateObjComissaoCalc(); });
   $$('#objComissaoTbl [data-pct]').forEach(inp=>inp.oninput=()=>{
     const p=O.percentuais.find(x=>x.chave===inp.dataset.pct); if(p) p.pct=parseFloat(inp.value)||0;
@@ -2104,16 +2109,28 @@ function renderObjComissao(){
 // nunca toca nos <input>, então digitar não perde o foco nem o dígito já digitado.
 function updateObjComissaoCalc(){
   const O=S.objetivos;
-  let idealInvest=0, realInvest=0;
+  let idealInvest=0, realInvest=0, pctInvest=0, idealEssencial=0, realEssencial=0;
   O.percentuais.forEach(p=>{
     const ideal=O.comissao*p.pct/100, real=O.valorReal[p.chave]||0;
     const cell=document.querySelector(`#objComissaoTbl [data-ideal="${p.chave}"]`);
     if(cell) cell.textContent=brl(ideal);
-    if(p.isInvestimento){ idealInvest+=ideal; realInvest+=real; }
+    if(p.isInvestimento){ idealInvest+=ideal; realInvest+=real; pctInvest+=p.pct; }
+    if(p.chave==='essencial'){ idealEssencial=ideal; realEssencial=real; }
   });
-  const totI=$('#objIdealTotal'), totR=$('#objRealTotal');
+  const totI=$('#objIdealTotal'), totR=$('#objRealTotal'), totP=$('#objPctTotal');
   if(totI) totI.textContent=brl(idealInvest);
   if(totR) totR.textContent=brl(realInvest);
+  if(totP) totP.textContent=(Math.round(pctInvest*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+  // Restante = comissão − Essencial (real). É o que sobra pra distribuir entre os investimentos.
+  const restante=O.comissao-realEssencial, faltaAlocar=restante-realInvest;
+  const rI=$('#objIdealRestante'), rR=$('#objRealRestante'), rS=$('#objRealRestanteSub');
+  if(rI) rI.textContent=brl(O.comissao-idealEssencial);
+  if(rR){ rR.textContent=brl(restante); rR.style.color=restante<0?'var(--down)':'var(--blue)'; }
+  if(rS){
+    if(Math.abs(faltaAlocar)<0.005){ rS.textContent='tudo distribuído ✓'; rS.style.color='var(--up)'; }
+    else if(faltaAlocar>0){ rS.textContent='falta alocar '+brl(faltaAlocar); rS.style.color='var(--muted)'; }
+    else { rS.textContent='excedeu em '+brl(-faltaAlocar); rS.style.color='var(--down)'; }
+  }
   $('#objComissaoKpis').innerHTML=[
     ['Comissão do mês',brl(O.comissao),'total a distribuir','blue'],
     ['Investimento ideal',brl(idealInvest),'soma das metas (exclui essencial)','amber'],
