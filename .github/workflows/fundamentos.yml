@@ -1,0 +1,23 @@
+# Atualiza fundamentos.json (indicadores de todas as ações da B3, via Fundamentus) para o Cockpit Liberdade.
+# Roda de segunda a sexta às 19h30 (Brasília); também pode ser disparada em Actions > Run workflow.
+name: Atualizar fundamentos
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fundamentos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar e converter a tabela do Fundamentus
+        run: python3 fundamentos.py
+      - name: Salvar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fundamentos.json
+          git diff --staged --quiet || git commit -m "Atualiza fundamentos ($(date -u +%Y-%m-%d))"
+          git push
