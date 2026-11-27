@@ -464,7 +464,8 @@ canvas{max-width:100%}
       <div id="setorOut"></div></div>
     <div class="card" style="margin-top:14px"><h3><span class="dot" style="background:var(--blue)"></span>Watchlist</h3>
       <div class="toolbar" style="margin-top:12px;margin-bottom:6px"><select id="watchSetor" aria-label="Filtrar watchlist por setor"></select><input id="watchBusca" placeholder="Buscar ticker ou empresa…" style="width:220px"><span class="sp"></span><input id="watchTk" placeholder="Ticker (ex.: TAEE11)" style="width:150px;text-transform:uppercase" aria-label="Ticker para adicionar"><button class="btn sm primary" id="watchTkAdd">+ Adicionar por ticker</button><span id="watchCont" style="font-size:12px;color:var(--muted)"></span></div>
-      <div class="tbl-wrap" style="border:none"><table id="radarTbl"></table></div></div>
+      <div class="tbl-wrap" style="border:none"><table id="radarTbl"></table></div>
+      <div class="note" id="fundStatus" style="margin-top:8px"></div></div>
   </div>
   <div class="pane" id="ac-graf">
     <div class="grid g2">
@@ -750,212 +751,7 @@ function kpiIco(lbl){
 
 
 /* ---------- Seed (carteira pessoal real) ---------- */
-const SEED = {
-  acoes:[
-    {id:uid(),ticker:'BBAS3',empresa:'Banco do Brasil',setor:'Bancos',qtd:453,pm:20.40,px:19.98,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
-    {id:uid(),ticker:'BBSE3',empresa:'BB Seguridade',setor:'Seguros',qtd:150,pm:20.75,px:38.65,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
-    {id:uid(),ticker:'BBDC4',empresa:'Bradesco PN',setor:'Bancos',qtd:110,pm:17.84,px:18.26,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
-    {id:uid(),ticker:'ITSA4',empresa:'Itaúsa',setor:'Holdings',qtd:141,pm:9.96,px:13.60,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
-    {id:uid(),ticker:'HASH11',empresa:'Hashdex Nasdaq Crypto (ETF)',setor:'ETF · Cripto',qtd:35,pm:64.17,px:42.07,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
-    {id:uid(),ticker:'TRIG11',empresa:'ETF Trig',setor:'ETF',qtd:29,pm:43.70,px:44.18,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
-    {id:uid(),ticker:'SSFO34',empresa:'Salesforce (BDR)',setor:'Tecnologia · BDR',qtd:20,pm:59.20,px:38.52,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
-    {id:uid(),ticker:'EGIE3',empresa:'Engie Brasil',setor:'Energia',qtd:18,pm:29.41,px:32.14,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null}
-  ],
-  watch:[
-    {ticker:'SAPR11',empresa:'Sanepar',setor:'Saneamento',px:29.40,pjusto:36,dy:6.2,pl:6.1,roe:12.4}
-  ],
-  rfl:[
-    {id:uid(),ticker:'ISEN11',tipo:'FI-Infra · debêntures incentivadas',gestora:'—',qtd:637,pm:108.66,px:116.66,vp:null,dy:null,prov:null,rendMes:0},
-    {id:uid(),ticker:'DEBB11',tipo:'ETF de debêntures DI · reserva de emergência',gestora:'BTG Pactual',qtd:602,pm:14.28,px:16.70,vp:null,dy:null,prov:null,rendMes:0},
-    {id:uid(),ticker:'TD3511',tipo:'ETF de Tesouro Direto (It Now TD35)',gestora:'Itaú Asset',qtd:40,pm:50.59,px:50.40,vp:null,dy:null,prov:null,rendMes:0}
-  ],
-  fiis:[
-    {id:uid(),ticker:'CPTS11',segmento:'PAPEL',gestora:'Capitânia',qtd:1050,pm:9.68,px:7.58,vp:8.85,dy:13.99,vac:null,liq:null,prov:0.09,rendMes:94.50},
-    {id:uid(),ticker:'RBRR11',segmento:'PAPEL',gestora:'RBR Asset',qtd:81,pm:85.20,px:78.18,vp:93.63,dy:11.86,vac:null,liq:null,prov:0.90,rendMes:72.90},
-    {id:uid(),ticker:'BDIF11',segmento:'INFRA',gestora:'BTG Pactual',qtd:78,pm:89.42,px:71.50,vp:81.22,dy:12.30,vac:null,liq:null,prov:0.85,rendMes:66.30},
-    {id:uid(),ticker:'KNIP11',segmento:'PAPEL',gestora:'Kinea',qtd:39,pm:89.63,px:92.94,vp:93.93,dy:10.38,vac:null,liq:null,prov:1.25,rendMes:48.75},
-    {id:uid(),ticker:'RURA11',segmento:'AGRO',gestora:'Riza',qtd:346,pm:8.47,px:8.23,vp:10.27,dy:15.29,vac:null,liq:null,prov:0.11,rendMes:38.06},
-    {id:uid(),ticker:'VGHF11',segmento:'HEDGE',gestora:'Valora',qtd:328,pm:5.87,px:5.98,vp:8.53,dy:15.13,vac:null,liq:null,prov:0.07,rendMes:22.96},
-    {id:uid(),ticker:'RBRX11',segmento:'FOF',gestora:'RBR Asset',qtd:70,pm:7.85,px:8.18,vp:9.84,dy:13.01,vac:null,liq:null,prov:0.09,rendMes:6.30}
-  ],
-  fiiRadar:[
-    {ticker:'KNCA11',segmento:'AGRO',px:89.78,vp:100.74,prov:1.10,ym:1.23,dy:14.00},
-    {ticker:'RURA11',segmento:'AGRO',px:8.23,vp:10.27,prov:0.11,ym:1.34,dy:15.29},
-    {ticker:'RZAG11',segmento:'AGRO',px:8.38,vp:9.79,prov:0.12,ym:1.43,dy:17.12},
-    {ticker:'XPCA11',segmento:'AGRO',px:7.84,vp:9.75,prov:0.10,ym:1.28,dy:16.71},
-    {ticker:'VGIA11',segmento:'AGRO',px:9.81,vp:9.53,prov:0.13,ym:1.33,dy:16.82},
-    {ticker:'BBGO11',segmento:'AGRO',px:67.00,vp:94.22,prov:0.85,ym:1.27,dy:15.30},
-    {ticker:'CPTR11',segmento:'AGRO',px:8.14,vp:10.03,prov:0.11,ym:1.35,dy:16.36},
-    {ticker:'RBRX11',segmento:'FOF',px:8.20,vp:9.84,prov:0.09,ym:1.10,dy:13.01},
-    {ticker:'BTHF11',segmento:'FOF',px:9.10,vp:10.07,prov:0.101,ym:1.11,dy:12.46},
-    {ticker:'HFOF11',segmento:'FOF',px:6.30,vp:7.97,prov:0.06,ym:0.95,dy:10.44},
-    {ticker:'XPSF11',segmento:'FOF',px:6.30,vp:8.05,prov:0.07,ym:1.11,dy:12.48},
-    {ticker:'BDIF11',segmento:'INFRA',px:71.50,vp:81.22,prov:0.85,ym:1.19,dy:12.30},
-    {ticker:'CPTI11',segmento:'INFRA',px:85.10,vp:93.21,prov:1.00,ym:1.18,dy:16.50},
-    {ticker:'IFRI11',segmento:'INFRA',px:101.68,vp:101.45,prov:0.83,ym:0.82,dy:10.27},
-    {ticker:'IFRA11',segmento:'INFRA',px:92.94,vp:99.39,prov:0.98,ym:1.05,dy:12.50},
-    {ticker:'KDIF11',segmento:'INFRA',px:122.71,vp:120.02,prov:1.45,ym:1.18,dy:12.70},
-    {ticker:'JURO11',segmento:'INFRA',px:96.63,vp:99.91,prov:0.50,ym:0.52,dy:12.10},
-    {ticker:'XPID11',segmento:'INFRA',px:48.35,vp:89.46,prov:0.75,ym:1.55,dy:18.60},
-    {ticker:'XPIE11',segmento:'INFRA',px:46.62,vp:78.69,prov:1.00,ym:2.15,dy:null},
-    {ticker:'BRCR11',segmento:'LAJES',px:42.39,vp:85.65,prov:0.41,ym:0.97,dy:10.99},
-    {ticker:'HGRE11',segmento:'LAJES',px:126.87,vp:147.56,prov:0.85,ym:0.67,dy:9.74},
-    {ticker:'XPLG11',segmento:'LAJES',px:92.32,vp:105.56,prov:0.82,ym:0.89,dy:10.38},
-    {ticker:'KNCR11',segmento:'PAPEL',px:107.77,vp:102.38,prov:1.10,ym:1.02,dy:13.64},
-    {ticker:'KNHF11',segmento:'PAPEL',px:94.28,vp:101.11,prov:1.00,ym:1.06,dy:12.27},
-    {ticker:'KNIP11',segmento:'PAPEL',px:92.81,vp:93.93,prov:1.25,ym:1.35,dy:10.38},
-    {ticker:'RBRR11',segmento:'PAPEL',px:78.18,vp:93.63,prov:0.90,ym:1.15,dy:11.86},
-    {ticker:'RBRY11',segmento:'PAPEL',px:88.53,vp:100.67,prov:1.00,ym:1.13,dy:15.01},
-    {ticker:'XPCI11',segmento:'PAPEL',px:83.61,vp:89.01,prov:0.93,ym:1.11,dy:13.17},
-    {ticker:'CPTS11',segmento:'PAPEL',px:7.58,vp:8.85,prov:0.09,ym:1.19,dy:13.99},
-    {ticker:'HGCR11',segmento:'PAPEL',px:91.46,vp:98.67,prov:0.95,ym:1.04,dy:12.46},
-    {ticker:'MXRF11',segmento:'PAPEL',px:9.75,vp:9.38,prov:0.10,ym:1.03,dy:12.14},
-    {ticker:'VGIP11',segmento:'PAPEL',px:81.52,vp:91.64,prov:1.08,ym:1.32,dy:13.68},
-    {ticker:'VGIR11',segmento:'PAPEL',px:9.75,vp:9.80,prov:0.12,ym:1.23,dy:15.81},
-    {ticker:'VGHF11',segmento:'HEDGE',px:5.96,vp:8.53,prov:0.07,ym:1.17,dy:15.13}
-  ],
-  proventos:[
-    {t:'BBDC4',d:'2026-06-01',k:'JCP',v:1.72},{t:'RBRX11',d:'2026-05-25',k:'REND',v:6.30},{t:'BDIF11',d:'2026-05-22',k:'REND',v:66.30},
-    {t:'CPTS11',d:'2026-05-20',k:'REND',v:94.50},{t:'EGIE3',d:'2026-05-20',k:'JCP',v:0.01},{t:'EGIE3',d:'2026-05-20',k:'DIV',v:8.78},
-    {t:'EGIE3',d:'2026-05-20',k:'BTC',v:1.34},{t:'RBRR11',d:'2026-05-19',k:'REND',v:72.90},{t:'KNIP11',d:'2026-05-14',k:'REND',v:42.90},
-    {t:'RURA11',d:'2026-05-08',k:'REND',v:39.09},{t:'BBDC4',d:'2026-05-04',k:'JCP',v:1.72},{t:'BBDC4',d:'2026-04-30',k:'BTC',v:27.78},
-    {t:'SSFO34',d:'2026-04-29',k:'DIV',v:1.35},{t:'RBRX11',d:'2026-04-24',k:'REND',v:6.30},{t:'BDIF11',d:'2026-04-23',k:'REND',v:66.30},
-    {t:'CPTS11',d:'2026-04-20',k:'REND',v:94.50},{t:'RBRR11',d:'2026-04-17',k:'REND',v:56.70},{t:'KNIP11',d:'2026-04-14',k:'REND',v:40.95},
-    {t:'RURA11',d:'2026-04-08',k:'REND',v:41.52},{t:'ITSA4',d:'2026-04-01',k:'JCP',v:2.82},{t:'BBDC4',d:'2026-04-01',k:'BTC',v:1.72},
-    {t:'RBRX11',d:'2026-03-23',k:'REND',v:6.30},{t:'BDIF11',d:'2026-03-20',k:'REND',v:66.30},{t:'CPTS11',d:'2026-03-18',k:'REND',v:94.50},
-    {t:'RBRR11',d:'2026-03-17',k:'REND',v:56.70},{t:'KNIP11',d:'2026-03-12',k:'REND',v:25.35},{t:'BBAS3',d:'2026-03-11',k:'BTC',v:20.43},
-    {t:'RURA11',d:'2026-03-06',k:'REND',v:41.52},{t:'ITSA4',d:'2026-03-06',k:'JCP',v:2.15},{t:'BBAS3',d:'2026-03-05',k:'BTC',v:64.41},
-    {t:'BBDC4',d:'2026-03-02',k:'JCP',v:1.72},{t:'BBSE3',d:'2026-03-02',k:'BTC',v:389.10},{t:'RBRX11',d:'2026-02-25',k:'REND',v:6.30},
-    {t:'BDIF11',d:'2026-02-24',k:'REND',v:66.30},{t:'CPTS11',d:'2026-02-20',k:'REND',v:94.50},{t:'RBRR11',d:'2026-02-19',k:'REND',v:59.20},
-    {t:'KNIP11',d:'2026-02-12',k:'REND',v:27.30},{t:'RURA11',d:'2026-02-06',k:'REND',v:29.16},{t:'BBDC4',d:'2026-02-02',k:'BTC',v:1.72},
-    {t:'BBDC4',d:'2026-01-30',k:'JCP',v:27.78},{t:'RBRX11',d:'2026-01-23',k:'REND',v:6.30},{t:'CPTS11B',d:'2026-01-20',k:'REND',v:94.50},
-    {t:'RBRR11',d:'2026-01-19',k:'REND',v:59.20},{t:'KNIP11',d:'2026-01-14',k:'REND',v:27.30},{t:'SSFO34',d:'2026-01-14',k:'DIV',v:1.37},
-    {t:'RURA11',d:'2026-01-08',k:'REND',v:26.73},{t:'ITSA4',d:'2026-01-02',k:'JCP',v:2.78},{t:'BBDC4',d:'2026-01-02',k:'BTC',v:1.77},
-    {t:'EGIE3',d:'2025-12-23',k:'DIV',v:11.39},{t:'EGIE3',d:'2025-12-23',k:'BTC',v:11.45},{t:'RBRX11',d:'2025-12-22',k:'REND',v:6.30},
-    {t:'BDIF11',d:'2025-12-19',k:'REND',v:46.80},{t:'ITSA4',d:'2025-12-19',k:'DIV',v:107.77},{t:'CPTS11',d:'2025-12-17',k:'REND',v:94.50},
-    {t:'VGIA11',d:'2025-12-17',k:'REND',v:19.88},{t:'RBRR11',d:'2025-12-16',k:'REND',v:45.60},{t:'BBAS3',d:'2025-12-12',k:'BTC',v:13.75},
-    {t:'KNIP11',d:'2025-12-11',k:'REND',v:28.08},{t:'BBAS3',d:'2025-12-11',k:'BTC',v:21.59},{t:'BBDC4',d:'2025-12-01',k:'BTC',v:1.77},
-    {t:'BDIF11',d:'2025-11-24',k:'REND',v:63.00},{t:'CPTS11',d:'2025-11-19',k:'REND',v:94.50},{t:'VGIA11',d:'2025-11-19',k:'REND',v:21.30},
-    {t:'RBRR11',d:'2025-11-18',k:'REND',v:39.90},{t:'KNIP11',d:'2025-11-13',k:'REND',v:24.18},{t:'BBDC4',d:'2025-11-03',k:'BTC',v:1.77},
-    {t:'BBDC4',d:'2025-10-31',k:'JCP',v:21.31},{t:'BDIF11',d:'2025-10-21',k:'REND',v:49.00},{t:'VGIA11',d:'2025-10-17',k:'REND',v:19.88},
-    {t:'CPTS11B',d:'2025-10-17',k:'REND',v:94.50},{t:'CPTS11',d:'2025-10-17',k:'REND',v:94.50},{t:'RBRR11',d:'2025-10-16',k:'REND',v:40.80},
-    {t:'RBRF11',d:'2025-10-16',k:'REND',v:9.84},{t:'SSFO34',d:'2025-10-15',k:'DIV',v:1.39},{t:'KNIP11',d:'2025-10-13',k:'REND',v:23.40},
-    {t:'ITSA4',d:'2025-10-01',k:'JCP',v:2.78},{t:'BBDC4',d:'2025-10-01',k:'BTC',v:1.77},
-    {t:'BDIF11',d:'2025-09-19',k:'REND',v:42.00},{t:'VGIA11',d:'2025-09-17',k:'REND',v:18.46},{t:'CPTS11',d:'2025-09-17',k:'REND',v:89.25},
-    {t:'RBRR11',d:'2025-09-16',k:'REND',v:43.35},{t:'RBRF11',d:'2025-09-16',k:'REND',v:4.92},{t:'KNIP11',d:'2025-09-11',k:'REND',v:16.80},
-    {t:'BBDC4',d:'2025-09-01',k:'JCP',v:1.77},{t:'ITSA4',d:'2025-08-29',k:'JCP',v:6.98},{t:'ITSA4',d:'2025-08-29',k:'JCP',v:21.97},
-    {t:'BBSE3',d:'2025-08-26',k:'BTC',v:291.31},{t:'BDIF11',d:'2025-08-21',k:'REND',v:63.00},{t:'VGIA11',d:'2025-08-19',k:'REND',v:18.46},
-    {t:'CPTS11',d:'2025-08-19',k:'REND',v:90.30},{t:'RBRR11',d:'2025-08-18',k:'REND',v:48.45},{t:'RBRF11',d:'2025-08-18',k:'REND',v:4.92},
-    {t:'KNIP11',d:'2025-08-13',k:'REND',v:19.20},{t:'BBDC4',d:'2025-08-01',k:'JCP',v:1.77},{t:'BBDC4',d:'2025-07-31',k:'JCP',v:27.49},
-    {t:'BDIF11',d:'2025-07-21',k:'REND',v:56.00},{t:'CPTS11',d:'2025-07-17',k:'REND',v:92.40},{t:'VGIA11',d:'2025-07-17',k:'REND',v:17.75},
-    {t:'SSFO34',d:'2025-07-16',k:'DIV',v:1.42},{t:'RBRF11',d:'2025-07-16',k:'REND',v:5.00},{t:'RBRR11',d:'2025-07-16',k:'REND',v:51.00},
-    {t:'KNIP11',d:'2025-07-11',k:'REND',v:14.40},{t:'BBDC4',d:'2025-07-01',k:'JCP',v:1.77},{t:'ITSA4',d:'2025-07-01',k:'JCP',v:2.78},
-    {t:'BDIF11',d:'2025-06-23',k:'REND',v:63.00},{t:'VGIA11',d:'2025-06-18',k:'REND',v:17.75},{t:'CPTS11',d:'2025-06-18',k:'REND',v:91.35},
-    {t:'RBRR11',d:'2025-06-17',k:'REND',v:45.90},{t:'RBRF11',d:'2025-06-17',k:'REND',v:4.92},{t:'KNIP11',d:'2025-06-12',k:'REND',v:18.72},
-    {t:'BBDC4',d:'2025-06-02',k:'JCP',v:1.77},{t:'EGIE3',d:'2025-05-27',k:'DIV',v:14.86},{t:'BDIF11',d:'2025-05-22',k:'REND',v:66.50},
-    {t:'CPTS11',d:'2025-05-20',k:'REND',v:89.25},{t:'VGIA11',d:'2025-05-20',k:'REND',v:17.04},{t:'RBRR11',d:'2025-05-19',k:'REND',v:51.00},
-    {t:'RBRF11',d:'2025-05-19',k:'REND',v:4.92},{t:'KNIP11',d:'2025-05-14',k:'REND',v:22.50},{t:'BBDC4',d:'2025-05-02',k:'JCP',v:1.77},
-    {t:'SSFO34',d:'2025-04-30',k:'DIV',v:1.45},{t:'BBDC4',d:'2025-04-30',k:'JCP',v:18.47},{t:'BDIF11',d:'2025-04-23',k:'REND',v:77.00},
-    {t:'ITSA4',d:'2025-04-22',k:'DIV',v:12.72},{t:'VGIA11',d:'2025-04-17',k:'REND',v:16.33},{t:'CPTS11',d:'2025-04-17',k:'REND',v:86.10},
-    {t:'CPTR11',d:'2025-04-17',k:'REND',v:14.40},{t:'RBRR11',d:'2025-04-16',k:'REND',v:48.45},{t:'RBRF11',d:'2025-04-16',k:'REND',v:4.92},
-    {t:'KNIP11',d:'2025-04-11',k:'REND',v:19.80},{t:'BBDC4',d:'2025-04-01',k:'JCP',v:1.77},{t:'ITSA4',d:'2025-04-01',k:'JCP',v:2.76},
-    {t:'BDIF11',d:'2025-03-25',k:'REND',v:70.00},{t:'CPTR11',d:'2025-03-21',k:'REND',v:12.24},{t:'CPTS11',d:'2025-03-21',k:'REND',v:84.00},
-    {t:'VGIA11',d:'2025-03-21',k:'REND',v:17.04},{t:'RBRR11',d:'2025-03-20',k:'REND',v:40.85},{t:'RBRF11',d:'2025-03-20',k:'REND',v:4.92},
-    {t:'KNIP11',d:'2025-03-17',k:'REND',v:16.20},{t:'ITSA4',d:'2025-03-07',k:'JCP',v:5.43},{t:'ITSA4',d:'2025-03-07',k:'JCP',v:6.85},
-    {t:'ITSA4',d:'2025-03-07',k:'JCP',v:11.86},{t:'ITSA4',d:'2025-03-07',k:'DIV',v:56.32},{t:'BBSE3',d:'2025-03-06',k:'BTC',v:346.40},
-    {t:'BBDC4',d:'2025-03-05',k:'JCP',v:1.77},{t:'BDIF11',d:'2025-02-21',k:'REND',v:63.00},{t:'VGIA11',d:'2025-02-19',k:'REND',v:15.62},
-    {t:'CPTS11',d:'2025-02-19',k:'REND',v:78.75},{t:'CPTR11',d:'2025-02-19',k:'REND',v:9.64},{t:'RBRF11',d:'2025-02-18',k:'REND',v:4.92},
-    {t:'RBRR11',d:'2025-02-14',k:'REND',v:35.10},{t:'KNIP11',d:'2025-02-13',k:'REND',v:17.10},{t:'EGIE3',d:'2025-02-07',k:'JCP',v:3.39},
-    {t:'BBDC4',d:'2025-02-03',k:'JCP',v:1.77},{t:'BBDC4',d:'2025-01-31',k:'JCP',v:36.94},{t:'BDIF11',d:'2025-01-22',k:'REND',v:75.60},
-    {t:'VGIA11',d:'2025-01-20',k:'REND',v:15.62},{t:'CPTS11',d:'2025-01-20',k:'REND',v:78.75},{t:'RBRF11',d:'2025-01-17',k:'REND',v:9.10},
-    {t:'RBRR11',d:'2025-01-17',k:'REND',v:31.98},{t:'SSFO34',d:'2025-01-15',k:'DIV',v:1.49},{t:'KNIP11',d:'2025-01-14',k:'REND',v:18.00},
-    {t:'BBDC4',d:'2025-01-02',k:'JCP',v:1.77},{t:'ITSA4',d:'2025-01-02',k:'JCP',v:2.64}
-  ],
-  mercado:[
-    {n:'SELIC 2026',v:'7,36%',c:0,s:'acum. ano · meta 13,75% a.a.'},{n:'CDI 2026',v:'7,31%',c:0,s:'acum. ano · taxa atual 13,65% a.a.'},{n:'IPCA 2026',v:'2,60%',c:0,s:'acumulado no ano'},
-    {n:'DÓLAR',v:'R$ 5,41',c:0.4},{n:'IBOV',v:'142.380',c:0.8},{n:'S&P 500',v:'6.310',c:0.3},
-    {n:'NASDAQ',v:'22.940',c:0.5},{n:'BITCOIN',v:'US$ 109.4k',c:-1.2},{n:'OURO',v:'US$ 3.345',c:0.2}
-  ],
-  meta:{custo:8000,aporte:3000,yield:9,real:5},
-  objetivos:{
-    metasList:[
-      {chave:'reserva',label:'Reserva de Emergência',color:'var(--down)',dim:'var(--down-dim)'},
-      {chave:'aposentadoria',label:'Aposentadoria',color:'var(--amber)',dim:'var(--amber-dim)'},
-      {chave:'educacao',label:'Educação',color:'var(--blue)',dim:'var(--blue-dim)'},
-      {chave:'viagem',label:'Viagem',color:'var(--violet)',dim:'rgba(155,123,243,.14)'}
-    ],
-    metas:{reserva:54000, aposentadoria:1300000, educacao:40000, viagem:15000},
-    investimentos:{
-      reserva:[
-        {tipo:'Az Quest',valor:15139.00},
-        {tipo:'BNP Paribas Match',valor:23486.86},
-        {tipo:'DEBB11',valor:8866.88},
-        {tipo:'ISEN11',valor:4000.00}
-      ],
-      aposentadoria:[
-        {tipo:'ISEN11 - Oportunidade',valor:12605.59},
-        {tipo:'BNP Paribas Match',valor:1100.00},
-        {tipo:'Ações',valor:20668.83},
-        {tipo:'FIIs',valor:24594.32},
-        {tipo:'Crédito Privado',valor:14065.29},
-        {tipo:'Tesouro Direto',valor:20249.35},
-        {tipo:'BNP Paribas Match Plus',valor:4015.00},
-        {tipo:'Ferva',valor:3000.00},
-        {tipo:'Internacional',valor:2745.00}
-      ],
-      educacao:[
-        {tipo:'BNP Paribas Match Plus',valor:6278.79}
-      ],
-      viagem:[
-        {tipo:'Conta 2',valor:1200.00}
-      ]
-    },
-    percentuais:[
-      {chave:'essencial',label:'Essencial',pct:60.00,isInvestimento:false},
-      {chave:'aposentadoria',label:'Aposentadoria',pct:30.95,isInvestimento:true},
-      {chave:'reserva',label:'Reserva de emergência',pct:3.87,isInvestimento:true},
-      {chave:'educacao',label:'Educação',pct:3.87,isInvestimento:true},
-      {chave:'viagem',label:'Viagem',pct:1.31,isInvestimento:true}
-    ],
-    comissao:7618.00,
-    valorReal:{essencial:5017.00,aposentadoria:1901.00,reserva:300.00,educacao:300.00,viagem:100.00},
-    controleMensal:{
-      ano:2026,
-      linhas:{
-        educacao:{necessario:[300,300,300,300,300,300,0,0,0,0,0,0], investido:[300,300,300,516,0,0,0,0,0,0,0,0]},
-        reserva:{necessario:[300,300,300,300,300,300,0,0,0,0,0,0], investido:[300,1800,300,1500,0,0,0,0,0,0,0,0]},
-        aposentadoria:{necessario:[3500,3500,3500,3500,3500,3500,0,0,0,0,0,0], investido:[3500,3500,2300,5000,0,2800,0,0,0,0,0,0]},
-        viagem:{necessario:[0,0,0,0,0,0,0,0,0,0,0,0], investido:[0,0,0,0,0,0,0,0,0,0,0,0]}
-      }
-    }
-  },
-  empreendimentos:[
-    {id:'airbnb',nome:'Apartamento · Airbnb',descricao:'Apartamento em montagem para locação por temporada (Airbnb)',icon:'casa',
-     valorMercado:null,somarPatrimonio:true,rendaPassiva:true,controleMensal:true,ocupacao:true,
-     labels:{receita:'Valor arrecadado',imposto:'Imposto pago'},
-     etapas:[
-       {id:'compra',nome:'Aquisição do apartamento',status:'Concluída',orcamento:280000,lancs:[{id:'entrada',d:'',desc:'Entrada · recursos próprios',valor:180000},{id:'financ',d:'',desc:'Parte financiada (parcelas em Financiamento)',valor:100000,financiado:true}]},
-       {id:'docs',nome:'Documentação (ITBI, escritura, registro)',status:'Planejada',orcamento:null,lancs:[{id:'itbi',d:'',desc:'ITBI 5% (incorporado ao financiamento)',valor:13054,financiado:true}]},
-       {id:'obra',nome:'Obra / reforma',status:'Em andamento',orcamento:null,lancs:[]},
-       {id:'moveis',nome:'Móveis e eletrodomésticos',status:'Planejada',orcamento:null,lancs:[]},
-       {id:'decor',nome:'Decoração, enxoval e utensílios',status:'Planejada',orcamento:null,lancs:[]},
-       {id:'anuncio',nome:'Fotos, anúncio e lançamento',status:'Planejada',orcamento:null,lancs:[]}
-     ],meses:[],estimativa:{},
-     financiamento:{valor:113054,taxa:11.70,taxaNominal:11.12,cet:13.42,prazo:240,sistema:'SAC',inicio:'2026-10',dia:30,seguro:0,tarifa:0,iof:3735.48,banco:'Itaú',tabela:'itau-2026-09'}},
-    {id:'ferva',nome:'Ferva',descricao:'Produção de drinks sem álcool',icon:'drink',
-     valorMercado:null,somarPatrimonio:true,rendaPassiva:false,controleMensal:true,ocupacao:false,
-     labels:{receita:'Faturamento',imposto:'Impostos pagos'},
-     etapas:[
-       {id:'receitas',nome:'Desenvolvimento das receitas',status:'Planejada',orcamento:null,lancs:[]},
-       {id:'empresa',nome:'Abertura da empresa e registro de marca',status:'Planejada',orcamento:null,lancs:[]},
-       {id:'licencas',nome:'Licenças e adequação sanitária',status:'Planejada',orcamento:null,lancs:[]},
-       {id:'equip',nome:'Equipamentos e utensílios de produção',status:'Planejada',orcamento:null,lancs:[]},
-       {id:'embal',nome:'Embalagens e rótulos',status:'Planejada',orcamento:null,lancs:[]},
-       {id:'marca',nome:'Identidade visual e marketing de lançamento',status:'Planejada',orcamento:null,lancs:[]}
-     ],meses:[],estimativa:{}}
-  ],
-  lastQuotes:null, vacCheck:null
-};
+const SEED={"acoes":[],"watch":[],"rfl":[],"fiis":[],"fiiRadar":[{"ticker":"KNCA11","segmento":"AGRO","px":89.78,"vp":100.74,"prov":1.1,"ym":1.23,"dy":14},{"ticker":"RURA11","segmento":"AGRO","px":8.23,"vp":10.27,"prov":0.11,"ym":1.34,"dy":15.29},{"ticker":"RZAG11","segmento":"AGRO","px":8.38,"vp":9.79,"prov":0.12,"ym":1.43,"dy":17.12},{"ticker":"XPCA11","segmento":"AGRO","px":7.84,"vp":9.75,"prov":0.1,"ym":1.28,"dy":16.71},{"ticker":"VGIA11","segmento":"AGRO","px":9.81,"vp":9.53,"prov":0.13,"ym":1.33,"dy":16.82},{"ticker":"BBGO11","segmento":"AGRO","px":67,"vp":94.22,"prov":0.85,"ym":1.27,"dy":15.3},{"ticker":"CPTR11","segmento":"AGRO","px":8.14,"vp":10.03,"prov":0.11,"ym":1.35,"dy":16.36},{"ticker":"RBRX11","segmento":"FOF","px":8.2,"vp":9.84,"prov":0.09,"ym":1.1,"dy":13.01},{"ticker":"BTHF11","segmento":"FOF","px":9.1,"vp":10.07,"prov":0.101,"ym":1.11,"dy":12.46},{"ticker":"HFOF11","segmento":"FOF","px":6.3,"vp":7.97,"prov":0.06,"ym":0.95,"dy":10.44},{"ticker":"XPSF11","segmento":"FOF","px":6.3,"vp":8.05,"prov":0.07,"ym":1.11,"dy":12.48},{"ticker":"BDIF11","segmento":"INFRA","px":71.5,"vp":81.22,"prov":0.85,"ym":1.19,"dy":12.3},{"ticker":"CPTI11","segmento":"INFRA","px":85.1,"vp":93.21,"prov":1,"ym":1.18,"dy":16.5},{"ticker":"IFRI11","segmento":"INFRA","px":101.68,"vp":101.45,"prov":0.83,"ym":0.82,"dy":10.27},{"ticker":"IFRA11","segmento":"INFRA","px":92.94,"vp":99.39,"prov":0.98,"ym":1.05,"dy":12.5},{"ticker":"KDIF11","segmento":"INFRA","px":122.71,"vp":120.02,"prov":1.45,"ym":1.18,"dy":12.7},{"ticker":"JURO11","segmento":"INFRA","px":96.63,"vp":99.91,"prov":0.5,"ym":0.52,"dy":12.1},{"ticker":"XPID11","segmento":"INFRA","px":48.35,"vp":89.46,"prov":0.75,"ym":1.55,"dy":18.6},{"ticker":"XPIE11","segmento":"INFRA","px":46.62,"vp":78.69,"prov":1,"ym":2.15,"dy":null},{"ticker":"BRCR11","segmento":"LAJES","px":42.39,"vp":85.65,"prov":0.41,"ym":0.97,"dy":10.99},{"ticker":"HGRE11","segmento":"LAJES","px":126.87,"vp":147.56,"prov":0.85,"ym":0.67,"dy":9.74},{"ticker":"XPLG11","segmento":"LAJES","px":92.32,"vp":105.56,"prov":0.82,"ym":0.89,"dy":10.38},{"ticker":"KNCR11","segmento":"PAPEL","px":107.77,"vp":102.38,"prov":1.1,"ym":1.02,"dy":13.64},{"ticker":"KNHF11","segmento":"PAPEL","px":94.28,"vp":101.11,"prov":1,"ym":1.06,"dy":12.27},{"ticker":"KNIP11","segmento":"PAPEL","px":92.81,"vp":93.93,"prov":1.25,"ym":1.35,"dy":10.38},{"ticker":"RBRR11","segmento":"PAPEL","px":78.18,"vp":93.63,"prov":0.9,"ym":1.15,"dy":11.86},{"ticker":"RBRY11","segmento":"PAPEL","px":88.53,"vp":100.67,"prov":1,"ym":1.13,"dy":15.01},{"ticker":"XPCI11","segmento":"PAPEL","px":83.61,"vp":89.01,"prov":0.93,"ym":1.11,"dy":13.17},{"ticker":"CPTS11","segmento":"PAPEL","px":7.58,"vp":8.85,"prov":0.09,"ym":1.19,"dy":13.99},{"ticker":"HGCR11","segmento":"PAPEL","px":91.46,"vp":98.67,"prov":0.95,"ym":1.04,"dy":12.46},{"ticker":"MXRF11","segmento":"PAPEL","px":9.75,"vp":9.38,"prov":0.1,"ym":1.03,"dy":12.14},{"ticker":"VGIP11","segmento":"PAPEL","px":81.52,"vp":91.64,"prov":1.08,"ym":1.32,"dy":13.68},{"ticker":"VGIR11","segmento":"PAPEL","px":9.75,"vp":9.8,"prov":0.12,"ym":1.23,"dy":15.81},{"ticker":"VGHF11","segmento":"HEDGE","px":5.96,"vp":8.53,"prov":0.07,"ym":1.17,"dy":15.13}],"proventos":[],"mercado":[{"n":"SELIC 2026","v":"7,36%","c":0,"s":"acum. ano · meta 13,75% a.a."},{"n":"CDI 2026","v":"7,31%","c":0,"s":"acum. ano · taxa atual 13,65% a.a."},{"n":"IPCA 2026","v":"2,60%","c":0,"s":"acumulado no ano"},{"n":"DÓLAR","v":"R$ 5,41","c":0.4},{"n":"IBOV","v":"142.380","c":0.8},{"n":"S&P 500","v":"6.310","c":0.3},{"n":"NASDAQ","v":"22.940","c":0.5},{"n":"BITCOIN","v":"US$ 109.4k","c":-1.2},{"n":"OURO","v":"US$ 3.345","c":0.2}],"meta":{"custo":5000,"aporte":1000,"yield":9,"real":5},"objetivos":{"metasList":[{"chave":"reserva","label":"Reserva de Emergência","color":"var(--down)","dim":"var(--down-dim)"},{"chave":"aposentadoria","label":"Aposentadoria","color":"var(--amber)","dim":"var(--amber-dim)"},{"chave":"educacao","label":"Educação","color":"var(--blue)","dim":"var(--blue-dim)"},{"chave":"viagem","label":"Viagem","color":"var(--violet)","dim":"rgba(155,123,243,.14)"}],"metas":{"reserva":0,"aposentadoria":0,"educacao":0,"viagem":0},"investimentos":{"reserva":[],"aposentadoria":[],"educacao":[],"viagem":[]},"percentuais":[{"chave":"essencial","label":"Essencial","pct":60,"isInvestimento":false},{"chave":"aposentadoria","label":"Aposentadoria","pct":30.95,"isInvestimento":true},{"chave":"reserva","label":"Reserva de emergência","pct":3.87,"isInvestimento":true},{"chave":"educacao","label":"Educação","pct":3.87,"isInvestimento":true},{"chave":"viagem","label":"Viagem","pct":1.31,"isInvestimento":true}],"comissao":0,"valorReal":{"essencial":0,"aposentadoria":0,"reserva":0,"educacao":0,"viagem":0},"controleMensal":{"ano":2026,"linhas":{"educacao":{"necessario":[0,0,0,0,0,0,0,0,0,0,0,0],"investido":[0,0,0,0,0,0,0,0,0,0,0,0]},"reserva":{"necessario":[0,0,0,0,0,0,0,0,0,0,0,0],"investido":[0,0,0,0,0,0,0,0,0,0,0,0]},"aposentadoria":{"necessario":[0,0,0,0,0,0,0,0,0,0,0,0],"investido":[0,0,0,0,0,0,0,0,0,0,0,0]},"viagem":{"necessario":[0,0,0,0,0,0,0,0,0,0,0,0],"investido":[0,0,0,0,0,0,0,0,0,0,0,0]}}}},"empreendimentos":[],"lastQuotes":null,"vacCheck":null};
 
 /* ---------- State ---------- */
 const KEY='cockpitLiberdade.v1';
@@ -1506,7 +1302,7 @@ function renderAcoes(){
   $$('#acTbl [data-edit]').forEach(b=>b.onclick=()=>{
     const a=S.acoes.find(x=>x.id===b.dataset.edit);
     openModal({title:'Editar '+a.ticker,fields:[{k:'_info',type:'note',html:'Para registrar uma <b>compra</b> ou <b>venda</b>, use os botões <b style="color:var(--up)">+</b> e <b style="color:var(--down)">−</b> da linha: o preço médio é recalculado sozinho. Aqui é para corrigir dados e atualizar indicadores.'},...AC_FIELDS.map(x=>x.k==='qtd'?{...x,l:x.l+' — correção manual'}:x.k==='pm'?{...x,l:x.l+' — correção manual'}:x)],values:a,
-      onSave:v=>{Object.assign(a,v,{ticker:v.ticker.toUpperCase()});renderAcoes();},
+      onSave:v=>{const antes=snapFund(a);Object.assign(a,v,{ticker:v.ticker.toUpperCase()});marcarManual(a,antes);renderAcoes();},
       onDelete:()=>{S.acoes=S.acoes.filter(x=>x.id!==a.id);renderAcoes();}});
   });
   renderWatch();
@@ -2076,6 +1872,7 @@ async function fetchQuotes(silent){
       if(x?.regularMarketPrice) setMkt('BITCOIN','US$ '+(x.regularMarketPrice/1000).toFixed(1)+'k',x.regularMarketChangePercent); });
     // Selic, CDI, IPCA e dólar vêm do Banco Central (gratuito e oficial) — a brapi só os libera em planos pagos
     try{ await atualizarTaxasBCB(); }catch(e){}
+    try{ await carregarFund(true); }catch(e){}
     S.lastQuotes=new Date().toISOString();
     S.quotesStatus={ok:st.ok,semCotacao:st.semCotacao,foraPlano:st.foraPlano,macroFora:st.macroFora,limite:st.limite};
     save(); renderTape(); refreshCurrentModule(); quotesSub();
@@ -2325,9 +2122,14 @@ function renderObjComissao(){
       <td class="num"><input type="number" step="any" class="real-in" data-pct="${p.chave}" value="${p.pct}" style="width:80px"></td>
       <td class="num" data-ideal="${p.chave}"></td>
       <td class="num"><input type="number" step="any" class="real-in" data-real="${p.chave}" value="${O.valorReal[p.chave]||0}"></td>
-    </tr>`).join('');
+    </tr>${p.chave==='essencial'?`<tr style="background:var(--blue-dim)">
+      <td style="font-weight:700;color:var(--blue)">↳ Restante para distribuir (comissão − Essencial)</td>
+      <td></td>
+      <td class="num" style="font-weight:700" id="objIdealRestante"></td>
+      <td class="num" style="font-weight:700"><div id="objRealRestante"></div><div id="objRealRestanteSub" style="font-size:11px;font-weight:500"></div></td>
+    </tr>`:''}`).join('');
   $('#objComissaoTbl').innerHTML=`<thead><tr><th>Objetivo</th><th class="num">%</th><th class="num">Valor Ideal</th><th class="num">Valor Real</th></tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr><td style="font-weight:700">Total investimento (exclui Essencial)</td><td></td><td class="num" style="font-weight:700" id="objIdealTotal"></td><td class="num" style="font-weight:700" id="objRealTotal"></td></tr></tfoot>`;
+    <tfoot><tr><td style="font-weight:700">Total investimento (exclui Essencial)</td><td class="num" style="font-weight:700" id="objPctTotal"></td><td class="num" style="font-weight:700" id="objIdealTotal"></td><td class="num" style="font-weight:700" id="objRealTotal"></td></tr></tfoot>`;
   $$('#objComissaoTbl [data-real]').forEach(inp=>inp.oninput=()=>{ O.valorReal[inp.dataset.real]=parseFloat(inp.value)||0; save(); updateObjComissaoCalc(); });
   $$('#objComissaoTbl [data-pct]').forEach(inp=>inp.oninput=()=>{
     const p=O.percentuais.find(x=>x.chave===inp.dataset.pct); if(p) p.pct=parseFloat(inp.value)||0;
@@ -2339,16 +2141,28 @@ function renderObjComissao(){
 // nunca toca nos <input>, então digitar não perde o foco nem o dígito já digitado.
 function updateObjComissaoCalc(){
   const O=S.objetivos;
-  let idealInvest=0, realInvest=0;
+  let idealInvest=0, realInvest=0, pctInvest=0, idealEssencial=0, realEssencial=0;
   O.percentuais.forEach(p=>{
     const ideal=O.comissao*p.pct/100, real=O.valorReal[p.chave]||0;
     const cell=document.querySelector(`#objComissaoTbl [data-ideal="${p.chave}"]`);
     if(cell) cell.textContent=brl(ideal);
-    if(p.isInvestimento){ idealInvest+=ideal; realInvest+=real; }
+    if(p.isInvestimento){ idealInvest+=ideal; realInvest+=real; pctInvest+=p.pct; }
+    if(p.chave==='essencial'){ idealEssencial=ideal; realEssencial=real; }
   });
-  const totI=$('#objIdealTotal'), totR=$('#objRealTotal');
+  const totI=$('#objIdealTotal'), totR=$('#objRealTotal'), totP=$('#objPctTotal');
   if(totI) totI.textContent=brl(idealInvest);
   if(totR) totR.textContent=brl(realInvest);
+  if(totP) totP.textContent=(Math.round(pctInvest*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+  // Restante = comissão − Essencial (real). É o que sobra pra distribuir entre os investimentos.
+  const restante=O.comissao-realEssencial, faltaAlocar=restante-realInvest;
+  const rI=$('#objIdealRestante'), rR=$('#objRealRestante'), rS=$('#objRealRestanteSub');
+  if(rI) rI.textContent=brl(O.comissao-idealEssencial);
+  if(rR){ rR.textContent=brl(restante); rR.style.color=restante<0?'var(--down)':'var(--blue)'; }
+  if(rS){
+    if(Math.abs(faltaAlocar)<0.005){ rS.textContent='tudo distribuído ✓'; rS.style.color='var(--up)'; }
+    else if(faltaAlocar>0){ rS.textContent='falta alocar '+brl(faltaAlocar); rS.style.color='var(--muted)'; }
+    else { rS.textContent='excedeu em '+brl(-faltaAlocar); rS.style.color='var(--down)'; }
+  }
   $('#objComissaoKpis').innerHTML=[
     ['Comissão do mês',brl(O.comissao),'total a distribuir','blue'],
     ['Investimento ideal',brl(idealInvest),'soma das metas (exclui essencial)','amber'],
@@ -3010,7 +2824,7 @@ async function pesquisarSetor(){
     if(gen!==setorGen) return;
     preencherSetores(d.availableSectors);
     let rows=(d.stocks||[]).map(x=>({ticker:String(x.stock||'').toUpperCase(),nome:x.name||'',px:+x.close||null,chg:x.change!=null?+x.change:null,
-      volFin:(+x.volume||0)*(+x.close||0),mcap:(x.market_cap??x.market_cap_basic)??null,logo:x.logo||'',pl:undefined}));
+      volFin:(+x.volume||0)*(+x.close||0),mcap:(x.market_cap??x.market_cap_basic)??null,logo:x.logo||'',pl:fundOf(x.stock)?.pl??undefined}));
     const total=rows.length;
     if($('#setorLiq').checked) rows=rows.filter(r=>r.volFin>=1e6);
     setorRes=rows; setorMarc=new Set();
@@ -3042,12 +2856,12 @@ function renderSetorRes(total){
   const out=$('#setorOut'), naW=new Set(S.watch.map(w=>w.ticker)), naC=new Set(S.acoes.map(a=>a.ticker));
   if(!setorRes.length){ out.innerHTML=`<div class="empty">Nenhuma empresa encontrada${$('#setorLiq').checked&&total?' com liquidez ≥ R$ 1 mi/dia — desmarque o filtro para ver todas as '+total:''}.</div>`; return; }
   out.innerHTML=`<div class="note" style="margin:12px 0 6px">${setorRes.length} empresa${setorRes.length===1?'':'s'} em <b>${esc(setorCurto(setorNome))}</b>${total>setorRes.length?` (de ${total}; ${total-setorRes.length} ocultas pelo filtro de liquidez)`:''} · cotações com até 30 min de atraso no plano gratuito.</div>
-  <div class="tbl-wrap" style="max-height:460px"><table id="setorTbl"><thead><tr><th style="width:1%"><input type="checkbox" id="setorTodos" title="Marcar todas" aria-label="Marcar todas"></th><th>Empresa</th><th class="num">Preço</th><th class="num">Dia</th><th class="num">Volume/dia</th><th class="num">Valor de mercado</th><th class="num">P/L</th><th></th></tr></thead><tbody>
+  <div class="tbl-wrap" style="max-height:460px"><table id="setorTbl"><thead><tr><th style="width:1%"><input type="checkbox" id="setorTodos" title="Marcar todas" aria-label="Marcar todas"></th><th>Empresa</th><th class="num">Preço</th><th class="num">Dia</th><th class="num">Volume/dia</th><th class="num">Valor de mercado</th><th class="num">P/L</th><th class="num">P/VP</th><th class="num">DY</th><th class="num">ROE</th><th></th></tr></thead><tbody>
   ${setorRes.map(r=>`<tr class="${naW.has(r.ticker)?'na-watch':''}">
     <td><input type="checkbox" data-sel="${r.ticker}" ${setorMarc.has(r.ticker)?'checked':''} ${naW.has(r.ticker)?'disabled title="Já está na watchlist"':''} aria-label="Selecionar ${r.ticker}"></td>
     <td><div style="display:flex;gap:9px;align-items:center">${r.logo?`<img src="${esc(r.logo)}" alt="" width="22" height="22" style="border-radius:5px;background:#fff;flex:none" onerror="this.style.visibility='hidden'">`:''}<div><span class="tkr">${esc(r.ticker)}</span>${naC.has(r.ticker)?' <span class="chip amber">carteira</span>':''}${naW.has(r.ticker)?' <span class="chip blue">watchlist</span>':''}<br><span style="font-size:11px;color:var(--muted);white-space:normal">${esc(r.nome)}</span></div></div></td>
     <td class="num">${num(r.px)}</td><td class="num ${r.chg!=null?cls(r.chg):''}">${r.chg!=null?pct(r.chg):'—'}</td>
-    <td class="num">${mi(r.volFin)}</td><td class="num">${mi(r.mcap)}</td><td class="num" data-pl="${r.ticker}">${r.pl===undefined?'<span style="color:var(--faint)">…</span>':r.pl!=null?num(r.pl):'—'}</td>
+    <td class="num">${mi(r.volFin)}</td><td class="num">${mi(r.mcap)}</td><td class="num" data-pl="${r.ticker}">${r.pl===undefined?'<span style="color:var(--faint)">…</span>':r.pl!=null?num(r.pl):'—'}</td>${(f=>`<td class="num">${f?.pvp!=null?num(f.pvp):'—'}</td><td class="num">${f?.dy!=null?num(f.dy)+'%':'—'}</td><td class="num">${f?.roe!=null?num(f.roe)+'%':'—'}</td>`)(fundOf(r.ticker))}
     <td style="width:1%"><button class="btn ghost sm" data-add1="${r.ticker}" ${naW.has(r.ticker)?'disabled':''}>${naW.has(r.ticker)?'na lista':'+ Watchlist'}</button></td></tr>`).join('')}
   </tbody></table></div>
   <div class="toolbar" style="margin-top:10px" id="setorBar"></div>`;
@@ -3068,7 +2882,7 @@ function atualizarBarraSetor(){
 function adicionarWatch(tickers){
   const ja=new Set(S.watch.map(w=>w.ticker)); let n=0;
   tickers.forEach(t=>{ if(ja.has(t)) return; const r=setorRes.find(x=>x.ticker===t); if(!r) return;
-    S.watch.push({ticker:t,empresa:r.nome,setor:r.setor||setorCurto(setorNome)||'Sem setor',px:r.px,pl:r.pl??null,pjusto:null,dy:null,roe:null,mcap:r.mcap}); n++; });
+    const w={ticker:t,empresa:r.nome,setor:r.setor||setorCurto(setorNome)||'Sem setor',px:r.px,pl:null,pjusto:null,dy:null,roe:null,mcap:r.mcap}; aplicarFund(w); if(w.pl==null&&r.pl!=null) w.pl=r.pl; S.watch.push(w); n++; });
   setorMarc=new Set(); save(); renderAcoes(); renderSetorRes();
   const out=$('#setorOut'); out.insertAdjacentHTML('afterbegin',`<div class="ai-box" style="margin-top:12px"><span class="ai-tag">Watchlist</span>${n} empresa${n===1?'':'s'} adicionada${n===1?'':'s'} — veja na lista abaixo. Preencha preço justo, DY e ROE pelo botão Editar.</div>`);
 }
@@ -3083,6 +2897,7 @@ function filtroWatchSetores(){
   sel.innerHTML=`<option value="">Todos os setores (${S.watch.length})</option>`+Object.keys(cont).sort((a,b)=>a.localeCompare(b,'pt')).map(k=>`<option value="${esc(k)}" ${k===atual?'selected':''}>${esc(k)} (${cont[k]})</option>`).join('');
 }
 function renderWatch(){
+  fundStatus();
   filtroWatchSetores();
   const fs=S.watchFiltro||'', q=($('#watchBusca')?.value||'').trim().toLowerCase();
   const vis=S.watch.map((w,i)=>({w,i})).filter(({w})=>(!fs||(w.setor||'Sem setor')===fs)&&(!q||(w.ticker+' '+(w.empresa||'')).toLowerCase().includes(q)));
@@ -3092,7 +2907,7 @@ function renderWatch(){
   $$('#radarTbl [data-wprem]').forEach(b=>b.onclick=()=>avaliarEmpresa(S.watch[+b.dataset.wprem]));
   $$('#radarTbl [data-wedit]').forEach(b=>b.onclick=()=>{ const w=S.watch[+b.dataset.wedit];
     openModal({title:'Editar '+w.ticker+' (watchlist)',fields:WATCH_FIELDS,values:w,
-      onSave:v=>{ Object.assign(w,v,{ticker:String(v.ticker).toUpperCase(),pjusto:v.pjusto||null,dy:v.dy||null,roe:v.roe||null,pl:v.pl||null}); renderWatch(); },
+      onSave:v=>{ const antes=snapFund(w); Object.assign(w,v,{ticker:String(v.ticker).toUpperCase(),pjusto:v.pjusto||null,dy:v.dy||null,roe:v.roe||null,pl:v.pl||null}); marcarManual(w,antes); renderWatch(); },
       onDelete:()=>{ S.watch=S.watch.filter(x=>x!==w); renderWatch(); if(setorRes.length) renderSetorRes(); }}); });
 }
 preencherSetores();
@@ -3112,7 +2927,7 @@ async function buscarTickerSetor(){
     try{
       const d=await API.get('/quote/list?search='+encodeURIComponent(termo)+'&limit=30');
       rows=(d.stocks||[]).map(x=>({ticker:String(x.stock||'').toUpperCase(),nome:x.name||'',setor:x.sector?setorCurto(x.sector):'',px:+x.close||null,chg:x.change!=null?+x.change:null,
-        volFin:(+x.volume||0)*(+x.close||0),mcap:(x.market_cap??x.market_cap_basic)??null,logo:x.logo||'',pl:undefined}));
+        volFin:(+x.volume||0)*(+x.close||0),mcap:(x.market_cap??x.market_cap_basic)??null,logo:x.logo||'',pl:fundOf(x.stock)?.pl??undefined}));
     }catch(e){ if(e.needToken||e.rateLimited) throw e; }
     const t=termo.toUpperCase().replace(/[^A-Z0-9]/g,'');
     if(!rows.length&&/^[A-Z]{4}\d{1,2}[A-Z]?$/.test(t)){
@@ -3159,7 +2974,9 @@ const PREM_IND={
   cagrReceita:{l:'Crescimento da receita (CAGR 5 anos)',un:'%'},
   payout:{l:'Payout',un:'%'},
   liqCorr:{l:'Liquidez corrente',un:'x'},
-  divPl:{l:'Dívida líquida / Patrimônio',un:'x'}
+  divPl:{l:'Dívida bruta / Patrimônio',un:'x'},
+  evEbitda:{l:'EV/EBITDA',un:'x'},
+  mrgEbit:{l:'Margem EBIT',un:'%'}
 };
 const PREM_OPS={'>=':'≥','<=':'≤','>':'>','<':'<','entre':'entre'};
 const PREM_SEED=[
@@ -3257,12 +3074,13 @@ function avaliarEmpresa(x){
   openModal({title:'Avaliar '+x.ticker+' pelas premissas',fields,values,
     onRender:form=>{ const prev=form.querySelector('[data-note="prev"]'); prev.innerHTML='Os campos vazios contam como "sem dado". Valores das cotações (P/L, preço) são atualizados pelo ↻ Cotações; os demais você preenche aqui — ficam salvos na empresa.'; },
     onSave:v=>{
-      x.ind=x.ind||{}; x.check=x.check||{};
+      const antesF=snapFund(x); x.ind=x.ind||{}; x.check=x.check||{};
       const blank=k=>{ const el=$('#modalForm [data-k="'+k+'"]'); return !el||el.value===''; };
       inds.forEach(k=>{ const I=PREM_IND[k]; if(!I||(I.calc&&k!=='mcap')) return; const key='i_'+k, val=blank(key)?null:v[key];
         if(I.campo) x[I.campo]=val; else x.ind[k]=val; });
       if('pjusto' in v){ x.pjusto=blank('pjusto')?null:v.pjusto; x.pteto=blank('pteto')?null:v.pteto; }
       ps.filter(p=>p.tipo==='check').forEach(p=>{ x.check[p.id]=!!v['c_'+p.id]; });
+      marcarManual(x,antesF);
       renderPremAvaliacao(); if(typeof renderWatch==='function') renderWatch();
     }});
 }
@@ -3307,7 +3125,51 @@ $('#premPadrao').onclick=()=>{ if(!confirm('Restaurar as premissas de exemplo? A
 $('#premFonte').onchange=e=>{ S.premFonte=e.target.value; save(); renderPremAvaliacao(); };
 $('#premSo').onchange=renderPremAvaliacao;
 
+/* ---------- Indicadores fundamentalistas automáticos (fundamentos.json) ----------
+   Uma rotina do GitHub Actions no repositório cockpit-liberdade baixa todo dia útil a
+   tabela pública do Fundamentus (P/L, P/VP, DY, ROE, ROIC, margens, liquidez corrente,
+   dívida/patrimônio, crescimento da receita…) e grava fundamentos.json. O Cockpit lê esse
+   arquivo (do GitHub, com CORS liberado — funciona também abrindo o .html no computador)
+   e preenche watchlist, carteira, Radar por setor e Premissas, sem chave de API.
+   Regra: o automático só preenche campos vazios ou que ele mesmo preencheu antes; um valor
+   que você digitar à mão passa a valer e não é sobrescrito.                              */
+const FUND_URLS=['https://raw.githubusercontent.com/guilanze/cockpit-liberdade/main/fundamentos.json','fundamentos.json'];
+const FUND_CAMPOS={pl:'pl',pvp:'pvp',dy:'dy',roe:'roe'};                       // campos próprios das empresas
+const FUND_IND=['roic','margLiq','mrgEbit','liqCorr','divPl','cagrReceita','evEbitda','evEbit','psr'];   // vão em x.ind
+const fundOf=t=>S.fund?.d?.[String(t||'').toUpperCase()]||null;
+async function carregarFund(forcar){
+  if(!forcar&&S.fundLido&&Date.now()-new Date(S.fundLido)<6*3600*1000&&S.fund) return false;
+  for(const u of FUND_URLS){
+    try{ const r=await fetch(u+(u.startsWith('http')?'?t='+Math.floor(Date.now()/3e5):''),{cache:'no-store'}); if(!r.ok) continue;
+      const j=await r.json(); if(!j||!j.d) continue;
+      S.fund=j; S.fundLido=new Date().toISOString(); S.fundErro=null; aplicarFundTodos(); save(); return true; }catch(e){ S.fundErro=e.message; }
+  }
+  save(); return false;
+}
+function aplicarFund(x){
+  const f=fundOf(x.ticker); if(!f) return false;
+  x.auto=x.auto||[]; x.ind=x.ind||{}; let mudou=false;
+  const setA=(alvo,k,chave,v)=>{ if(v==null) return; const atual=alvo[k], auto=x.auto.includes(chave);
+    if(atual==null||atual===''||auto){ if(atual!==v){ alvo[k]=v; mudou=true; } if(!auto) x.auto.push(chave); } };
+  Object.entries(FUND_CAMPOS).forEach(([src,dst])=>setA(x,dst,dst,f[src]));
+  FUND_IND.forEach(k=>setA(x.ind,k,'ind.'+k,f[k]));
+  return mudou;
+}
+function aplicarFundTodos(){ (S.watch||[]).forEach(aplicarFund); (S.acoes||[]).forEach(aplicarFund); }
+// Depois de uma edição manual: o que você mudou deixa de ser "automático"
+function marcarManual(x,antes){
+  if(!x.auto) return;
+  x.auto=x.auto.filter(ch=>{ const [a,b]=ch.split('.'); const novo=b?x.ind?.[b]:x[a], velho=b?antes.ind?.[b]:antes[a]; return novo===velho; });
+}
+const snapFund=x=>({...x,ind:{...(x.ind||{})}});
+function fundStatus(){
+  const el=$('#fundStatus'); if(!el) return;
+  if(S.fund?.atualizado) el.innerHTML=`Indicadores (P/L, P/VP, DY, ROE, ROIC, margens…): rotina diária do GitHub com dados do Fundamentus · atualizados em ${new Date(S.fund.atualizado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} (${S.fund.n} empresas). Valores digitados por você têm prioridade.`;
+  else el.innerHTML='Indicadores automáticos ainda não disponíveis — a rotina diária do GitHub (Actions → "Atualizar fundamentos") ainda não gerou o arquivo fundamentos.json'+(S.fundErro?' ('+esc(S.fundErro)+')':'')+'.';
+}
+
 /* ---------- Boot ---------- */
+carregarFund().then(ok=>{ if(ok){ refreshCurrentModule(); if($('#ac-radar')?.classList.contains('on')) renderWatch(); if($('#ac-prem')?.classList.contains('on')) renderPremissas(); } }).catch(()=>{});
 if(!S.premissas){ S.premissas=structuredClone(PREM_SEED); save(); }
 if(!S.taxasAt || Date.now()-new Date(S.taxasAt)>6*3600*1000) atualizarTaxasBCB().then(f=>{ if(f.length){ renderTape(); refreshCurrentModule(); quotesSub(); } }).catch(()=>{});
 renderTape(); renderDash();
