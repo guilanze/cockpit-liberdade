@@ -40,7 +40,7 @@ def num(v):
 
 CAMPOS={"cotacao":"px","pl":"pl","pvp":"pvp","psr":"psr","divyield":"dy","evebit":"evEbit","evebitda":"evEbitda",
         "mrgebit":"mrgEbit","mrgliq":"margLiq","liqcorr":"liqCorr","roic":"roic","roe":"roe",
-        "liq2meses":"liq","patrimliq":"patrimLiq","divbrutpatrim":"divPl","crescrec5a":"cagrReceita"}
+        "liq2meses":"liq","patrimliq":"patrimLiq","divliqpatrim":"divPl","divbrutpatrim":"divPl","crescrec5a":"cagrReceita"}
 faltam=[k for k in ("papel","pl","pvp","divyield","roe") if k not in col]
 if faltam: sys.exit("Colunas não encontradas: "+", ".join(faltam)+" — cabeçalho: "+" | ".join(p.rows[0]))
 
@@ -53,7 +53,7 @@ for r in p.rows[1:]:
     for k,dst in CAMPOS.items():
         if k in col:
             v=num(r[col[k]])
-            if v is not None: d[dst]=round(v,4)
+            if v is not None and (v!=0 or dst=="dy"): d[dst]=round(v,4)   # 0 no Fundamentus = sem dado (ex.: bancos)
     if d.get("liq",0)<=0: continue          # sem negociação nos últimos 2 meses
     dados[tk]=d
 if len(dados)<100: sys.exit(f"Só {len(dados)} empresas lidas — arquivo mantido como estava.")
