@@ -278,6 +278,25 @@ canvas{max-width:100%}
 .mov-btn.mais:hover{border-color:var(--up);background:var(--up-dim)} .mov-btn.menos:hover{border-color:var(--down);background:var(--down-dim)}
 .mov-last{font-size:10.5px;color:var(--faint);margin-top:2px;font-family:var(--font-mono)}
 .mov-last .up{color:var(--up)} .mov-last .down{color:var(--down)}
+.prem-lista{display:grid;gap:6px;margin-top:4px}
+.prem-row{display:flex;gap:12px;align-items:center;border:1px solid var(--line-soft);border-radius:var(--r);padding:9px 12px;background:var(--surface)}
+.prem-row.off{opacity:.5}
+.prem-txt{flex:1;min-width:0;font-size:13px}
+.prem-nota{font-size:11px;color:var(--faint);margin-top:2px}
+.prem-acts{display:flex;gap:2px}
+.prem-sw{position:relative;width:34px;height:20px;flex:none;cursor:pointer}
+.prem-sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.prem-sw span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .15s}
+.prem-sw span::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--surface);transition:transform .15s}
+.prem-sw input:checked+span{background:var(--amber)} .prem-sw input:checked+span::after{transform:translateX(14px)}
+.prem-sw input:focus-visible+span{outline:2px solid var(--amber);outline-offset:2px}
+.pm{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-weight:700;font-size:12px}
+.pm.ok{background:var(--up-dim);color:var(--up)} .pm.no{background:var(--down-dim);color:var(--down)} .pm.na{background:var(--raised);color:var(--faint)}
+.pm-v{font-size:10px;color:var(--faint);margin-top:2px}
+.prem-col{text-align:center!important;min-width:44px}
+.prem-legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.prem-legenda b{color:var(--amber);margin-right:3px}
+.prem-btn{background:none;border:none;padding:0;cursor:pointer;font:inherit}
 .chk{flex-direction:row!important;align-items:center;gap:8px!important;font-size:12px!important;color:var(--text)!important;cursor:pointer}
 .chk input{width:auto!important;accent-color:var(--amber)}
 .note-box{background:var(--raised);border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--muted)}
@@ -424,6 +443,7 @@ canvas{max-width:100%}
     <button class="tab on" data-pane="ac-cart">Minha Carteira</button>
     <button class="tab" data-pane="ac-radar">Radar de Compras</button>
     <button class="tab" data-pane="ac-graf">Gráficos</button>
+    <button class="tab" data-pane="ac-prem">Premissas</button>
   </div>
   <div class="pane on" id="ac-cart">
     <div class="grid g4" id="acKpis"></div>
@@ -451,6 +471,16 @@ canvas{max-width:100%}
       <div class="card"><h3>Diversificação por setor</h3><canvas id="chSetor" height="240"></canvas></div>
       <div class="card"><h3>Rentabilidade por posição</h3><canvas id="chRentAc" height="240"></canvas></div>
     </div>
+  </div>
+  <div class="pane" id="ac-prem">
+    <div class="card"><h3><span class="dot"></span>Minhas premissas de compra</h3>
+      <p class="sub">Os critérios que uma empresa precisa cumprir para você considerar a compra. Edite, ative/desative, reordene ou marque como obrigatória — uma premissa obrigatória não atendida reprova a empresa.</p>
+      <div class="toolbar" style="margin-top:12px"><button class="btn primary sm" id="premNova">+ Nova premissa</button><button class="btn ghost sm" id="premPadrao">Restaurar exemplos</button><span class="sp"></span><span id="premCont" style="font-size:12px;color:var(--muted)"></span></div>
+      <div id="premLista" class="prem-lista"></div></div>
+    <div class="card" style="margin-top:14px"><h3><span class="dot" style="background:var(--up)"></span>Avaliação das empresas</h3>
+      <p class="sub">Cada empresa contra as premissas ativas: <span class="pm ok">✓</span> atende · <span class="pm no">✕</span> não atende · <span class="pm na">·</span> sem dado (preencha em Avaliar). Os números das colunas seguem a lista de premissas.</p>
+      <div class="toolbar" style="margin-top:12px"><select id="premFonte"><option value="watch">Watchlist</option><option value="cart">Minha carteira</option><option value="ambas">Watchlist + carteira</option></select><label class="chk" style="font-size:12px;color:var(--muted)"><input type="checkbox" id="premSo"> Só as que atendem tudo</label></div>
+      <div id="premAval"></div></div>
   </div>
 </section>
 
@@ -720,7 +750,212 @@ function kpiIco(lbl){
 
 
 /* ---------- Seed (carteira pessoal real) ---------- */
-const SEED={"acoes":[],"watch":[],"rfl":[],"fiis":[],"fiiRadar":[{"ticker":"KNCA11","segmento":"AGRO","px":89.78,"vp":100.74,"prov":1.1,"ym":1.23,"dy":14},{"ticker":"RURA11","segmento":"AGRO","px":8.23,"vp":10.27,"prov":0.11,"ym":1.34,"dy":15.29},{"ticker":"RZAG11","segmento":"AGRO","px":8.38,"vp":9.79,"prov":0.12,"ym":1.43,"dy":17.12},{"ticker":"XPCA11","segmento":"AGRO","px":7.84,"vp":9.75,"prov":0.1,"ym":1.28,"dy":16.71},{"ticker":"VGIA11","segmento":"AGRO","px":9.81,"vp":9.53,"prov":0.13,"ym":1.33,"dy":16.82},{"ticker":"BBGO11","segmento":"AGRO","px":67,"vp":94.22,"prov":0.85,"ym":1.27,"dy":15.3},{"ticker":"CPTR11","segmento":"AGRO","px":8.14,"vp":10.03,"prov":0.11,"ym":1.35,"dy":16.36},{"ticker":"RBRX11","segmento":"FOF","px":8.2,"vp":9.84,"prov":0.09,"ym":1.1,"dy":13.01},{"ticker":"BTHF11","segmento":"FOF","px":9.1,"vp":10.07,"prov":0.101,"ym":1.11,"dy":12.46},{"ticker":"HFOF11","segmento":"FOF","px":6.3,"vp":7.97,"prov":0.06,"ym":0.95,"dy":10.44},{"ticker":"XPSF11","segmento":"FOF","px":6.3,"vp":8.05,"prov":0.07,"ym":1.11,"dy":12.48},{"ticker":"BDIF11","segmento":"INFRA","px":71.5,"vp":81.22,"prov":0.85,"ym":1.19,"dy":12.3},{"ticker":"CPTI11","segmento":"INFRA","px":85.1,"vp":93.21,"prov":1,"ym":1.18,"dy":16.5},{"ticker":"IFRI11","segmento":"INFRA","px":101.68,"vp":101.45,"prov":0.83,"ym":0.82,"dy":10.27},{"ticker":"IFRA11","segmento":"INFRA","px":92.94,"vp":99.39,"prov":0.98,"ym":1.05,"dy":12.5},{"ticker":"KDIF11","segmento":"INFRA","px":122.71,"vp":120.02,"prov":1.45,"ym":1.18,"dy":12.7},{"ticker":"JURO11","segmento":"INFRA","px":96.63,"vp":99.91,"prov":0.5,"ym":0.52,"dy":12.1},{"ticker":"XPID11","segmento":"INFRA","px":48.35,"vp":89.46,"prov":0.75,"ym":1.55,"dy":18.6},{"ticker":"XPIE11","segmento":"INFRA","px":46.62,"vp":78.69,"prov":1,"ym":2.15,"dy":null},{"ticker":"BRCR11","segmento":"LAJES","px":42.39,"vp":85.65,"prov":0.41,"ym":0.97,"dy":10.99},{"ticker":"HGRE11","segmento":"LAJES","px":126.87,"vp":147.56,"prov":0.85,"ym":0.67,"dy":9.74},{"ticker":"XPLG11","segmento":"LAJES","px":92.32,"vp":105.56,"prov":0.82,"ym":0.89,"dy":10.38},{"ticker":"KNCR11","segmento":"PAPEL","px":107.77,"vp":102.38,"prov":1.1,"ym":1.02,"dy":13.64},{"ticker":"KNHF11","segmento":"PAPEL","px":94.28,"vp":101.11,"prov":1,"ym":1.06,"dy":12.27},{"ticker":"KNIP11","segmento":"PAPEL","px":92.81,"vp":93.93,"prov":1.25,"ym":1.35,"dy":10.38},{"ticker":"RBRR11","segmento":"PAPEL","px":78.18,"vp":93.63,"prov":0.9,"ym":1.15,"dy":11.86},{"ticker":"RBRY11","segmento":"PAPEL","px":88.53,"vp":100.67,"prov":1,"ym":1.13,"dy":15.01},{"ticker":"XPCI11","segmento":"PAPEL","px":83.61,"vp":89.01,"prov":0.93,"ym":1.11,"dy":13.17},{"ticker":"CPTS11","segmento":"PAPEL","px":7.58,"vp":8.85,"prov":0.09,"ym":1.19,"dy":13.99},{"ticker":"HGCR11","segmento":"PAPEL","px":91.46,"vp":98.67,"prov":0.95,"ym":1.04,"dy":12.46},{"ticker":"MXRF11","segmento":"PAPEL","px":9.75,"vp":9.38,"prov":0.1,"ym":1.03,"dy":12.14},{"ticker":"VGIP11","segmento":"PAPEL","px":81.52,"vp":91.64,"prov":1.08,"ym":1.32,"dy":13.68},{"ticker":"VGIR11","segmento":"PAPEL","px":9.75,"vp":9.8,"prov":0.12,"ym":1.23,"dy":15.81},{"ticker":"VGHF11","segmento":"HEDGE","px":5.96,"vp":8.53,"prov":0.07,"ym":1.17,"dy":15.13}],"proventos":[],"mercado":[{"n":"SELIC 2026","v":"7,36%","c":0,"s":"acum. ano · meta 13,75% a.a."},{"n":"CDI 2026","v":"7,31%","c":0,"s":"acum. ano · taxa atual 13,65% a.a."},{"n":"IPCA 2026","v":"2,60%","c":0,"s":"acumulado no ano"},{"n":"DÓLAR","v":"R$ 5,41","c":0.4},{"n":"IBOV","v":"142.380","c":0.8},{"n":"S&P 500","v":"6.310","c":0.3},{"n":"NASDAQ","v":"22.940","c":0.5},{"n":"BITCOIN","v":"US$ 109.4k","c":-1.2},{"n":"OURO","v":"US$ 3.345","c":0.2}],"meta":{"custo":5000,"aporte":1000,"yield":9,"real":5},"objetivos":{"metasList":[{"chave":"reserva","label":"Reserva de Emergência","color":"var(--down)","dim":"var(--down-dim)"},{"chave":"aposentadoria","label":"Aposentadoria","color":"var(--amber)","dim":"var(--amber-dim)"},{"chave":"educacao","label":"Educação","color":"var(--blue)","dim":"var(--blue-dim)"},{"chave":"viagem","label":"Viagem","color":"var(--violet)","dim":"rgba(155,123,243,.14)"}],"metas":{"reserva":0,"aposentadoria":0,"educacao":0,"viagem":0},"investimentos":{"reserva":[],"aposentadoria":[],"educacao":[],"viagem":[]},"percentuais":[{"chave":"essencial","label":"Essencial","pct":60,"isInvestimento":false},{"chave":"aposentadoria","label":"Aposentadoria","pct":30.95,"isInvestimento":true},{"chave":"reserva","label":"Reserva de emergência","pct":3.87,"isInvestimento":true},{"chave":"educacao","label":"Educação","pct":3.87,"isInvestimento":true},{"chave":"viagem","label":"Viagem","pct":1.31,"isInvestimento":true}],"comissao":0,"valorReal":{"essencial":0,"aposentadoria":0,"reserva":0,"educacao":0,"viagem":0},"controleMensal":{"ano":2026,"linhas":{"educacao":{"necessario":[0,0,0,0,0,0,0,0,0,0,0,0],"investido":[0,0,0,0,0,0,0,0,0,0,0,0]},"reserva":{"necessario":[0,0,0,0,0,0,0,0,0,0,0,0],"investido":[0,0,0,0,0,0,0,0,0,0,0,0]},"aposentadoria":{"necessario":[0,0,0,0,0,0,0,0,0,0,0,0],"investido":[0,0,0,0,0,0,0,0,0,0,0,0]},"viagem":{"necessario":[0,0,0,0,0,0,0,0,0,0,0,0],"investido":[0,0,0,0,0,0,0,0,0,0,0,0]}}}},"empreendimentos":[],"lastQuotes":null,"vacCheck":null};
+const SEED = {
+  acoes:[
+    {id:uid(),ticker:'BBAS3',empresa:'Banco do Brasil',setor:'Bancos',qtd:453,pm:20.40,px:19.98,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
+    {id:uid(),ticker:'BBSE3',empresa:'BB Seguridade',setor:'Seguros',qtd:150,pm:20.75,px:38.65,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
+    {id:uid(),ticker:'BBDC4',empresa:'Bradesco PN',setor:'Bancos',qtd:110,pm:17.84,px:18.26,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
+    {id:uid(),ticker:'ITSA4',empresa:'Itaúsa',setor:'Holdings',qtd:141,pm:9.96,px:13.60,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
+    {id:uid(),ticker:'HASH11',empresa:'Hashdex Nasdaq Crypto (ETF)',setor:'ETF · Cripto',qtd:35,pm:64.17,px:42.07,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
+    {id:uid(),ticker:'TRIG11',empresa:'ETF Trig',setor:'ETF',qtd:29,pm:43.70,px:44.18,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
+    {id:uid(),ticker:'SSFO34',empresa:'Salesforce (BDR)',setor:'Tecnologia · BDR',qtd:20,pm:59.20,px:38.52,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null},
+    {id:uid(),ticker:'EGIE3',empresa:'Engie Brasil',setor:'Energia',qtd:18,pm:29.41,px:32.14,divs:0,jcp:0,pjusto:null,pteto:null,roe:null,pl:null,pvp:null,dy:null}
+  ],
+  watch:[
+    {ticker:'SAPR11',empresa:'Sanepar',setor:'Saneamento',px:29.40,pjusto:36,dy:6.2,pl:6.1,roe:12.4}
+  ],
+  rfl:[
+    {id:uid(),ticker:'ISEN11',tipo:'FI-Infra · debêntures incentivadas',gestora:'—',qtd:637,pm:108.66,px:116.66,vp:null,dy:null,prov:null,rendMes:0},
+    {id:uid(),ticker:'DEBB11',tipo:'ETF de debêntures DI · reserva de emergência',gestora:'BTG Pactual',qtd:602,pm:14.28,px:16.70,vp:null,dy:null,prov:null,rendMes:0},
+    {id:uid(),ticker:'TD3511',tipo:'ETF de Tesouro Direto (It Now TD35)',gestora:'Itaú Asset',qtd:40,pm:50.59,px:50.40,vp:null,dy:null,prov:null,rendMes:0}
+  ],
+  fiis:[
+    {id:uid(),ticker:'CPTS11',segmento:'PAPEL',gestora:'Capitânia',qtd:1050,pm:9.68,px:7.58,vp:8.85,dy:13.99,vac:null,liq:null,prov:0.09,rendMes:94.50},
+    {id:uid(),ticker:'RBRR11',segmento:'PAPEL',gestora:'RBR Asset',qtd:81,pm:85.20,px:78.18,vp:93.63,dy:11.86,vac:null,liq:null,prov:0.90,rendMes:72.90},
+    {id:uid(),ticker:'BDIF11',segmento:'INFRA',gestora:'BTG Pactual',qtd:78,pm:89.42,px:71.50,vp:81.22,dy:12.30,vac:null,liq:null,prov:0.85,rendMes:66.30},
+    {id:uid(),ticker:'KNIP11',segmento:'PAPEL',gestora:'Kinea',qtd:39,pm:89.63,px:92.94,vp:93.93,dy:10.38,vac:null,liq:null,prov:1.25,rendMes:48.75},
+    {id:uid(),ticker:'RURA11',segmento:'AGRO',gestora:'Riza',qtd:346,pm:8.47,px:8.23,vp:10.27,dy:15.29,vac:null,liq:null,prov:0.11,rendMes:38.06},
+    {id:uid(),ticker:'VGHF11',segmento:'HEDGE',gestora:'Valora',qtd:328,pm:5.87,px:5.98,vp:8.53,dy:15.13,vac:null,liq:null,prov:0.07,rendMes:22.96},
+    {id:uid(),ticker:'RBRX11',segmento:'FOF',gestora:'RBR Asset',qtd:70,pm:7.85,px:8.18,vp:9.84,dy:13.01,vac:null,liq:null,prov:0.09,rendMes:6.30}
+  ],
+  fiiRadar:[
+    {ticker:'KNCA11',segmento:'AGRO',px:89.78,vp:100.74,prov:1.10,ym:1.23,dy:14.00},
+    {ticker:'RURA11',segmento:'AGRO',px:8.23,vp:10.27,prov:0.11,ym:1.34,dy:15.29},
+    {ticker:'RZAG11',segmento:'AGRO',px:8.38,vp:9.79,prov:0.12,ym:1.43,dy:17.12},
+    {ticker:'XPCA11',segmento:'AGRO',px:7.84,vp:9.75,prov:0.10,ym:1.28,dy:16.71},
+    {ticker:'VGIA11',segmento:'AGRO',px:9.81,vp:9.53,prov:0.13,ym:1.33,dy:16.82},
+    {ticker:'BBGO11',segmento:'AGRO',px:67.00,vp:94.22,prov:0.85,ym:1.27,dy:15.30},
+    {ticker:'CPTR11',segmento:'AGRO',px:8.14,vp:10.03,prov:0.11,ym:1.35,dy:16.36},
+    {ticker:'RBRX11',segmento:'FOF',px:8.20,vp:9.84,prov:0.09,ym:1.10,dy:13.01},
+    {ticker:'BTHF11',segmento:'FOF',px:9.10,vp:10.07,prov:0.101,ym:1.11,dy:12.46},
+    {ticker:'HFOF11',segmento:'FOF',px:6.30,vp:7.97,prov:0.06,ym:0.95,dy:10.44},
+    {ticker:'XPSF11',segmento:'FOF',px:6.30,vp:8.05,prov:0.07,ym:1.11,dy:12.48},
+    {ticker:'BDIF11',segmento:'INFRA',px:71.50,vp:81.22,prov:0.85,ym:1.19,dy:12.30},
+    {ticker:'CPTI11',segmento:'INFRA',px:85.10,vp:93.21,prov:1.00,ym:1.18,dy:16.50},
+    {ticker:'IFRI11',segmento:'INFRA',px:101.68,vp:101.45,prov:0.83,ym:0.82,dy:10.27},
+    {ticker:'IFRA11',segmento:'INFRA',px:92.94,vp:99.39,prov:0.98,ym:1.05,dy:12.50},
+    {ticker:'KDIF11',segmento:'INFRA',px:122.71,vp:120.02,prov:1.45,ym:1.18,dy:12.70},
+    {ticker:'JURO11',segmento:'INFRA',px:96.63,vp:99.91,prov:0.50,ym:0.52,dy:12.10},
+    {ticker:'XPID11',segmento:'INFRA',px:48.35,vp:89.46,prov:0.75,ym:1.55,dy:18.60},
+    {ticker:'XPIE11',segmento:'INFRA',px:46.62,vp:78.69,prov:1.00,ym:2.15,dy:null},
+    {ticker:'BRCR11',segmento:'LAJES',px:42.39,vp:85.65,prov:0.41,ym:0.97,dy:10.99},
+    {ticker:'HGRE11',segmento:'LAJES',px:126.87,vp:147.56,prov:0.85,ym:0.67,dy:9.74},
+    {ticker:'XPLG11',segmento:'LAJES',px:92.32,vp:105.56,prov:0.82,ym:0.89,dy:10.38},
+    {ticker:'KNCR11',segmento:'PAPEL',px:107.77,vp:102.38,prov:1.10,ym:1.02,dy:13.64},
+    {ticker:'KNHF11',segmento:'PAPEL',px:94.28,vp:101.11,prov:1.00,ym:1.06,dy:12.27},
+    {ticker:'KNIP11',segmento:'PAPEL',px:92.81,vp:93.93,prov:1.25,ym:1.35,dy:10.38},
+    {ticker:'RBRR11',segmento:'PAPEL',px:78.18,vp:93.63,prov:0.90,ym:1.15,dy:11.86},
+    {ticker:'RBRY11',segmento:'PAPEL',px:88.53,vp:100.67,prov:1.00,ym:1.13,dy:15.01},
+    {ticker:'XPCI11',segmento:'PAPEL',px:83.61,vp:89.01,prov:0.93,ym:1.11,dy:13.17},
+    {ticker:'CPTS11',segmento:'PAPEL',px:7.58,vp:8.85,prov:0.09,ym:1.19,dy:13.99},
+    {ticker:'HGCR11',segmento:'PAPEL',px:91.46,vp:98.67,prov:0.95,ym:1.04,dy:12.46},
+    {ticker:'MXRF11',segmento:'PAPEL',px:9.75,vp:9.38,prov:0.10,ym:1.03,dy:12.14},
+    {ticker:'VGIP11',segmento:'PAPEL',px:81.52,vp:91.64,prov:1.08,ym:1.32,dy:13.68},
+    {ticker:'VGIR11',segmento:'PAPEL',px:9.75,vp:9.80,prov:0.12,ym:1.23,dy:15.81},
+    {ticker:'VGHF11',segmento:'HEDGE',px:5.96,vp:8.53,prov:0.07,ym:1.17,dy:15.13}
+  ],
+  proventos:[
+    {t:'BBDC4',d:'2026-06-01',k:'JCP',v:1.72},{t:'RBRX11',d:'2026-05-25',k:'REND',v:6.30},{t:'BDIF11',d:'2026-05-22',k:'REND',v:66.30},
+    {t:'CPTS11',d:'2026-05-20',k:'REND',v:94.50},{t:'EGIE3',d:'2026-05-20',k:'JCP',v:0.01},{t:'EGIE3',d:'2026-05-20',k:'DIV',v:8.78},
+    {t:'EGIE3',d:'2026-05-20',k:'BTC',v:1.34},{t:'RBRR11',d:'2026-05-19',k:'REND',v:72.90},{t:'KNIP11',d:'2026-05-14',k:'REND',v:42.90},
+    {t:'RURA11',d:'2026-05-08',k:'REND',v:39.09},{t:'BBDC4',d:'2026-05-04',k:'JCP',v:1.72},{t:'BBDC4',d:'2026-04-30',k:'BTC',v:27.78},
+    {t:'SSFO34',d:'2026-04-29',k:'DIV',v:1.35},{t:'RBRX11',d:'2026-04-24',k:'REND',v:6.30},{t:'BDIF11',d:'2026-04-23',k:'REND',v:66.30},
+    {t:'CPTS11',d:'2026-04-20',k:'REND',v:94.50},{t:'RBRR11',d:'2026-04-17',k:'REND',v:56.70},{t:'KNIP11',d:'2026-04-14',k:'REND',v:40.95},
+    {t:'RURA11',d:'2026-04-08',k:'REND',v:41.52},{t:'ITSA4',d:'2026-04-01',k:'JCP',v:2.82},{t:'BBDC4',d:'2026-04-01',k:'BTC',v:1.72},
+    {t:'RBRX11',d:'2026-03-23',k:'REND',v:6.30},{t:'BDIF11',d:'2026-03-20',k:'REND',v:66.30},{t:'CPTS11',d:'2026-03-18',k:'REND',v:94.50},
+    {t:'RBRR11',d:'2026-03-17',k:'REND',v:56.70},{t:'KNIP11',d:'2026-03-12',k:'REND',v:25.35},{t:'BBAS3',d:'2026-03-11',k:'BTC',v:20.43},
+    {t:'RURA11',d:'2026-03-06',k:'REND',v:41.52},{t:'ITSA4',d:'2026-03-06',k:'JCP',v:2.15},{t:'BBAS3',d:'2026-03-05',k:'BTC',v:64.41},
+    {t:'BBDC4',d:'2026-03-02',k:'JCP',v:1.72},{t:'BBSE3',d:'2026-03-02',k:'BTC',v:389.10},{t:'RBRX11',d:'2026-02-25',k:'REND',v:6.30},
+    {t:'BDIF11',d:'2026-02-24',k:'REND',v:66.30},{t:'CPTS11',d:'2026-02-20',k:'REND',v:94.50},{t:'RBRR11',d:'2026-02-19',k:'REND',v:59.20},
+    {t:'KNIP11',d:'2026-02-12',k:'REND',v:27.30},{t:'RURA11',d:'2026-02-06',k:'REND',v:29.16},{t:'BBDC4',d:'2026-02-02',k:'BTC',v:1.72},
+    {t:'BBDC4',d:'2026-01-30',k:'JCP',v:27.78},{t:'RBRX11',d:'2026-01-23',k:'REND',v:6.30},{t:'CPTS11B',d:'2026-01-20',k:'REND',v:94.50},
+    {t:'RBRR11',d:'2026-01-19',k:'REND',v:59.20},{t:'KNIP11',d:'2026-01-14',k:'REND',v:27.30},{t:'SSFO34',d:'2026-01-14',k:'DIV',v:1.37},
+    {t:'RURA11',d:'2026-01-08',k:'REND',v:26.73},{t:'ITSA4',d:'2026-01-02',k:'JCP',v:2.78},{t:'BBDC4',d:'2026-01-02',k:'BTC',v:1.77},
+    {t:'EGIE3',d:'2025-12-23',k:'DIV',v:11.39},{t:'EGIE3',d:'2025-12-23',k:'BTC',v:11.45},{t:'RBRX11',d:'2025-12-22',k:'REND',v:6.30},
+    {t:'BDIF11',d:'2025-12-19',k:'REND',v:46.80},{t:'ITSA4',d:'2025-12-19',k:'DIV',v:107.77},{t:'CPTS11',d:'2025-12-17',k:'REND',v:94.50},
+    {t:'VGIA11',d:'2025-12-17',k:'REND',v:19.88},{t:'RBRR11',d:'2025-12-16',k:'REND',v:45.60},{t:'BBAS3',d:'2025-12-12',k:'BTC',v:13.75},
+    {t:'KNIP11',d:'2025-12-11',k:'REND',v:28.08},{t:'BBAS3',d:'2025-12-11',k:'BTC',v:21.59},{t:'BBDC4',d:'2025-12-01',k:'BTC',v:1.77},
+    {t:'BDIF11',d:'2025-11-24',k:'REND',v:63.00},{t:'CPTS11',d:'2025-11-19',k:'REND',v:94.50},{t:'VGIA11',d:'2025-11-19',k:'REND',v:21.30},
+    {t:'RBRR11',d:'2025-11-18',k:'REND',v:39.90},{t:'KNIP11',d:'2025-11-13',k:'REND',v:24.18},{t:'BBDC4',d:'2025-11-03',k:'BTC',v:1.77},
+    {t:'BBDC4',d:'2025-10-31',k:'JCP',v:21.31},{t:'BDIF11',d:'2025-10-21',k:'REND',v:49.00},{t:'VGIA11',d:'2025-10-17',k:'REND',v:19.88},
+    {t:'CPTS11B',d:'2025-10-17',k:'REND',v:94.50},{t:'CPTS11',d:'2025-10-17',k:'REND',v:94.50},{t:'RBRR11',d:'2025-10-16',k:'REND',v:40.80},
+    {t:'RBRF11',d:'2025-10-16',k:'REND',v:9.84},{t:'SSFO34',d:'2025-10-15',k:'DIV',v:1.39},{t:'KNIP11',d:'2025-10-13',k:'REND',v:23.40},
+    {t:'ITSA4',d:'2025-10-01',k:'JCP',v:2.78},{t:'BBDC4',d:'2025-10-01',k:'BTC',v:1.77},
+    {t:'BDIF11',d:'2025-09-19',k:'REND',v:42.00},{t:'VGIA11',d:'2025-09-17',k:'REND',v:18.46},{t:'CPTS11',d:'2025-09-17',k:'REND',v:89.25},
+    {t:'RBRR11',d:'2025-09-16',k:'REND',v:43.35},{t:'RBRF11',d:'2025-09-16',k:'REND',v:4.92},{t:'KNIP11',d:'2025-09-11',k:'REND',v:16.80},
+    {t:'BBDC4',d:'2025-09-01',k:'JCP',v:1.77},{t:'ITSA4',d:'2025-08-29',k:'JCP',v:6.98},{t:'ITSA4',d:'2025-08-29',k:'JCP',v:21.97},
+    {t:'BBSE3',d:'2025-08-26',k:'BTC',v:291.31},{t:'BDIF11',d:'2025-08-21',k:'REND',v:63.00},{t:'VGIA11',d:'2025-08-19',k:'REND',v:18.46},
+    {t:'CPTS11',d:'2025-08-19',k:'REND',v:90.30},{t:'RBRR11',d:'2025-08-18',k:'REND',v:48.45},{t:'RBRF11',d:'2025-08-18',k:'REND',v:4.92},
+    {t:'KNIP11',d:'2025-08-13',k:'REND',v:19.20},{t:'BBDC4',d:'2025-08-01',k:'JCP',v:1.77},{t:'BBDC4',d:'2025-07-31',k:'JCP',v:27.49},
+    {t:'BDIF11',d:'2025-07-21',k:'REND',v:56.00},{t:'CPTS11',d:'2025-07-17',k:'REND',v:92.40},{t:'VGIA11',d:'2025-07-17',k:'REND',v:17.75},
+    {t:'SSFO34',d:'2025-07-16',k:'DIV',v:1.42},{t:'RBRF11',d:'2025-07-16',k:'REND',v:5.00},{t:'RBRR11',d:'2025-07-16',k:'REND',v:51.00},
+    {t:'KNIP11',d:'2025-07-11',k:'REND',v:14.40},{t:'BBDC4',d:'2025-07-01',k:'JCP',v:1.77},{t:'ITSA4',d:'2025-07-01',k:'JCP',v:2.78},
+    {t:'BDIF11',d:'2025-06-23',k:'REND',v:63.00},{t:'VGIA11',d:'2025-06-18',k:'REND',v:17.75},{t:'CPTS11',d:'2025-06-18',k:'REND',v:91.35},
+    {t:'RBRR11',d:'2025-06-17',k:'REND',v:45.90},{t:'RBRF11',d:'2025-06-17',k:'REND',v:4.92},{t:'KNIP11',d:'2025-06-12',k:'REND',v:18.72},
+    {t:'BBDC4',d:'2025-06-02',k:'JCP',v:1.77},{t:'EGIE3',d:'2025-05-27',k:'DIV',v:14.86},{t:'BDIF11',d:'2025-05-22',k:'REND',v:66.50},
+    {t:'CPTS11',d:'2025-05-20',k:'REND',v:89.25},{t:'VGIA11',d:'2025-05-20',k:'REND',v:17.04},{t:'RBRR11',d:'2025-05-19',k:'REND',v:51.00},
+    {t:'RBRF11',d:'2025-05-19',k:'REND',v:4.92},{t:'KNIP11',d:'2025-05-14',k:'REND',v:22.50},{t:'BBDC4',d:'2025-05-02',k:'JCP',v:1.77},
+    {t:'SSFO34',d:'2025-04-30',k:'DIV',v:1.45},{t:'BBDC4',d:'2025-04-30',k:'JCP',v:18.47},{t:'BDIF11',d:'2025-04-23',k:'REND',v:77.00},
+    {t:'ITSA4',d:'2025-04-22',k:'DIV',v:12.72},{t:'VGIA11',d:'2025-04-17',k:'REND',v:16.33},{t:'CPTS11',d:'2025-04-17',k:'REND',v:86.10},
+    {t:'CPTR11',d:'2025-04-17',k:'REND',v:14.40},{t:'RBRR11',d:'2025-04-16',k:'REND',v:48.45},{t:'RBRF11',d:'2025-04-16',k:'REND',v:4.92},
+    {t:'KNIP11',d:'2025-04-11',k:'REND',v:19.80},{t:'BBDC4',d:'2025-04-01',k:'JCP',v:1.77},{t:'ITSA4',d:'2025-04-01',k:'JCP',v:2.76},
+    {t:'BDIF11',d:'2025-03-25',k:'REND',v:70.00},{t:'CPTR11',d:'2025-03-21',k:'REND',v:12.24},{t:'CPTS11',d:'2025-03-21',k:'REND',v:84.00},
+    {t:'VGIA11',d:'2025-03-21',k:'REND',v:17.04},{t:'RBRR11',d:'2025-03-20',k:'REND',v:40.85},{t:'RBRF11',d:'2025-03-20',k:'REND',v:4.92},
+    {t:'KNIP11',d:'2025-03-17',k:'REND',v:16.20},{t:'ITSA4',d:'2025-03-07',k:'JCP',v:5.43},{t:'ITSA4',d:'2025-03-07',k:'JCP',v:6.85},
+    {t:'ITSA4',d:'2025-03-07',k:'JCP',v:11.86},{t:'ITSA4',d:'2025-03-07',k:'DIV',v:56.32},{t:'BBSE3',d:'2025-03-06',k:'BTC',v:346.40},
+    {t:'BBDC4',d:'2025-03-05',k:'JCP',v:1.77},{t:'BDIF11',d:'2025-02-21',k:'REND',v:63.00},{t:'VGIA11',d:'2025-02-19',k:'REND',v:15.62},
+    {t:'CPTS11',d:'2025-02-19',k:'REND',v:78.75},{t:'CPTR11',d:'2025-02-19',k:'REND',v:9.64},{t:'RBRF11',d:'2025-02-18',k:'REND',v:4.92},
+    {t:'RBRR11',d:'2025-02-14',k:'REND',v:35.10},{t:'KNIP11',d:'2025-02-13',k:'REND',v:17.10},{t:'EGIE3',d:'2025-02-07',k:'JCP',v:3.39},
+    {t:'BBDC4',d:'2025-02-03',k:'JCP',v:1.77},{t:'BBDC4',d:'2025-01-31',k:'JCP',v:36.94},{t:'BDIF11',d:'2025-01-22',k:'REND',v:75.60},
+    {t:'VGIA11',d:'2025-01-20',k:'REND',v:15.62},{t:'CPTS11',d:'2025-01-20',k:'REND',v:78.75},{t:'RBRF11',d:'2025-01-17',k:'REND',v:9.10},
+    {t:'RBRR11',d:'2025-01-17',k:'REND',v:31.98},{t:'SSFO34',d:'2025-01-15',k:'DIV',v:1.49},{t:'KNIP11',d:'2025-01-14',k:'REND',v:18.00},
+    {t:'BBDC4',d:'2025-01-02',k:'JCP',v:1.77},{t:'ITSA4',d:'2025-01-02',k:'JCP',v:2.64}
+  ],
+  mercado:[
+    {n:'SELIC 2026',v:'7,36%',c:0,s:'acum. ano · meta 13,75% a.a.'},{n:'CDI 2026',v:'7,31%',c:0,s:'acum. ano · taxa atual 13,65% a.a.'},{n:'IPCA 2026',v:'2,60%',c:0,s:'acumulado no ano'},
+    {n:'DÓLAR',v:'R$ 5,41',c:0.4},{n:'IBOV',v:'142.380',c:0.8},{n:'S&P 500',v:'6.310',c:0.3},
+    {n:'NASDAQ',v:'22.940',c:0.5},{n:'BITCOIN',v:'US$ 109.4k',c:-1.2},{n:'OURO',v:'US$ 3.345',c:0.2}
+  ],
+  meta:{custo:8000,aporte:3000,yield:9,real:5},
+  objetivos:{
+    metasList:[
+      {chave:'reserva',label:'Reserva de Emergência',color:'var(--down)',dim:'var(--down-dim)'},
+      {chave:'aposentadoria',label:'Aposentadoria',color:'var(--amber)',dim:'var(--amber-dim)'},
+      {chave:'educacao',label:'Educação',color:'var(--blue)',dim:'var(--blue-dim)'},
+      {chave:'viagem',label:'Viagem',color:'var(--violet)',dim:'rgba(155,123,243,.14)'}
+    ],
+    metas:{reserva:54000, aposentadoria:1300000, educacao:40000, viagem:15000},
+    investimentos:{
+      reserva:[
+        {tipo:'Az Quest',valor:15139.00},
+        {tipo:'BNP Paribas Match',valor:23486.86},
+        {tipo:'DEBB11',valor:8866.88},
+        {tipo:'ISEN11',valor:4000.00}
+      ],
+      aposentadoria:[
+        {tipo:'ISEN11 - Oportunidade',valor:12605.59},
+        {tipo:'BNP Paribas Match',valor:1100.00},
+        {tipo:'Ações',valor:20668.83},
+        {tipo:'FIIs',valor:24594.32},
+        {tipo:'Crédito Privado',valor:14065.29},
+        {tipo:'Tesouro Direto',valor:20249.35},
+        {tipo:'BNP Paribas Match Plus',valor:4015.00},
+        {tipo:'Ferva',valor:3000.00},
+        {tipo:'Internacional',valor:2745.00}
+      ],
+      educacao:[
+        {tipo:'BNP Paribas Match Plus',valor:6278.79}
+      ],
+      viagem:[
+        {tipo:'Conta 2',valor:1200.00}
+      ]
+    },
+    percentuais:[
+      {chave:'essencial',label:'Essencial',pct:60.00,isInvestimento:false},
+      {chave:'aposentadoria',label:'Aposentadoria',pct:30.95,isInvestimento:true},
+      {chave:'reserva',label:'Reserva de emergência',pct:3.87,isInvestimento:true},
+      {chave:'educacao',label:'Educação',pct:3.87,isInvestimento:true},
+      {chave:'viagem',label:'Viagem',pct:1.31,isInvestimento:true}
+    ],
+    comissao:7618.00,
+    valorReal:{essencial:5017.00,aposentadoria:1901.00,reserva:300.00,educacao:300.00,viagem:100.00},
+    controleMensal:{
+      ano:2026,
+      linhas:{
+        educacao:{necessario:[300,300,300,300,300,300,0,0,0,0,0,0], investido:[300,300,300,516,0,0,0,0,0,0,0,0]},
+        reserva:{necessario:[300,300,300,300,300,300,0,0,0,0,0,0], investido:[300,1800,300,1500,0,0,0,0,0,0,0,0]},
+        aposentadoria:{necessario:[3500,3500,3500,3500,3500,3500,0,0,0,0,0,0], investido:[3500,3500,2300,5000,0,2800,0,0,0,0,0,0]},
+        viagem:{necessario:[0,0,0,0,0,0,0,0,0,0,0,0], investido:[0,0,0,0,0,0,0,0,0,0,0,0]}
+      }
+    }
+  },
+  empreendimentos:[
+    {id:'airbnb',nome:'Apartamento · Airbnb',descricao:'Apartamento em montagem para locação por temporada (Airbnb)',icon:'casa',
+     valorMercado:null,somarPatrimonio:true,rendaPassiva:true,controleMensal:true,ocupacao:true,
+     labels:{receita:'Valor arrecadado',imposto:'Imposto pago'},
+     etapas:[
+       {id:'compra',nome:'Aquisição do apartamento',status:'Concluída',orcamento:280000,lancs:[{id:'entrada',d:'',desc:'Entrada · recursos próprios',valor:180000},{id:'financ',d:'',desc:'Parte financiada (parcelas em Financiamento)',valor:100000,financiado:true}]},
+       {id:'docs',nome:'Documentação (ITBI, escritura, registro)',status:'Planejada',orcamento:null,lancs:[{id:'itbi',d:'',desc:'ITBI 5% (incorporado ao financiamento)',valor:13054,financiado:true}]},
+       {id:'obra',nome:'Obra / reforma',status:'Em andamento',orcamento:null,lancs:[]},
+       {id:'moveis',nome:'Móveis e eletrodomésticos',status:'Planejada',orcamento:null,lancs:[]},
+       {id:'decor',nome:'Decoração, enxoval e utensílios',status:'Planejada',orcamento:null,lancs:[]},
+       {id:'anuncio',nome:'Fotos, anúncio e lançamento',status:'Planejada',orcamento:null,lancs:[]}
+     ],meses:[],estimativa:{},
+     financiamento:{valor:113054,taxa:11.70,taxaNominal:11.12,cet:13.42,prazo:240,sistema:'SAC',inicio:'2026-10',dia:30,seguro:0,tarifa:0,iof:3735.48,banco:'Itaú',tabela:'itau-2026-09'}},
+    {id:'ferva',nome:'Ferva',descricao:'Produção de drinks sem álcool',icon:'drink',
+     valorMercado:null,somarPatrimonio:true,rendaPassiva:false,controleMensal:true,ocupacao:false,
+     labels:{receita:'Faturamento',imposto:'Impostos pagos'},
+     etapas:[
+       {id:'receitas',nome:'Desenvolvimento das receitas',status:'Planejada',orcamento:null,lancs:[]},
+       {id:'empresa',nome:'Abertura da empresa e registro de marca',status:'Planejada',orcamento:null,lancs:[]},
+       {id:'licencas',nome:'Licenças e adequação sanitária',status:'Planejada',orcamento:null,lancs:[]},
+       {id:'equip',nome:'Equipamentos e utensílios de produção',status:'Planejada',orcamento:null,lancs:[]},
+       {id:'embal',nome:'Embalagens e rótulos',status:'Planejada',orcamento:null,lancs:[]},
+       {id:'marca',nome:'Identidade visual e marketing de lançamento',status:'Planejada',orcamento:null,lancs:[]}
+     ],meses:[],estimativa:{}}
+  ],
+  lastQuotes:null, vacCheck:null
+};
 
 /* ---------- State ---------- */
 const KEY='cockpitLiberdade.v1';
@@ -1025,7 +1260,7 @@ function renderTape(){ const items=S.mercado.map(m=>`<span class="tk" title="${e
 $$('.tabs').forEach(t=>t.addEventListener('click',e=>{ const b=e.target.closest('.tab'); if(!b)return;
   t.querySelectorAll('.tab').forEach(x=>x.classList.remove('on')); b.classList.add('on');
   const sec=t.closest('.module'); sec.querySelectorAll('.pane').forEach(p=>p.classList.remove('on')); sec.querySelector('#'+b.dataset.pane).classList.add('on');
-  if(b.dataset.pane==='ac-graf')renderChartsAc(); if(b.dataset.pane==='fi-graf')renderFiiCharts(); if(b.dataset.pane==='fi-radar')renderFiiRadar();
+  if(b.dataset.pane==='ac-graf')renderChartsAc(); if(b.dataset.pane==='ac-prem')renderPremissas(); if(b.dataset.pane==='fi-graf')renderFiiCharts(); if(b.dataset.pane==='fi-radar')renderFiiRadar();
   if(b.dataset.pane==='pv-acoes')renderProv(); if(b.dataset.pane==='pv-fiis')renderProvFii();
 }));
 /* ---------- 6. Modal genérico (CRUD) ---------- */
@@ -2090,14 +2325,9 @@ function renderObjComissao(){
       <td class="num"><input type="number" step="any" class="real-in" data-pct="${p.chave}" value="${p.pct}" style="width:80px"></td>
       <td class="num" data-ideal="${p.chave}"></td>
       <td class="num"><input type="number" step="any" class="real-in" data-real="${p.chave}" value="${O.valorReal[p.chave]||0}"></td>
-    </tr>${p.chave==='essencial'?`<tr style="background:var(--blue-dim)">
-      <td style="font-weight:700;color:var(--blue)">↳ Restante para distribuir (comissão − Essencial)</td>
-      <td></td>
-      <td class="num" style="font-weight:700" id="objIdealRestante"></td>
-      <td class="num" style="font-weight:700"><div id="objRealRestante"></div><div id="objRealRestanteSub" style="font-size:11px;font-weight:500"></div></td>
-    </tr>`:''}`).join('');
+    </tr>`).join('');
   $('#objComissaoTbl').innerHTML=`<thead><tr><th>Objetivo</th><th class="num">%</th><th class="num">Valor Ideal</th><th class="num">Valor Real</th></tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr><td style="font-weight:700">Total investimento (exclui Essencial)</td><td class="num" style="font-weight:700" id="objPctTotal"></td><td class="num" style="font-weight:700" id="objIdealTotal"></td><td class="num" style="font-weight:700" id="objRealTotal"></td></tr></tfoot>`;
+    <tfoot><tr><td style="font-weight:700">Total investimento (exclui Essencial)</td><td></td><td class="num" style="font-weight:700" id="objIdealTotal"></td><td class="num" style="font-weight:700" id="objRealTotal"></td></tr></tfoot>`;
   $$('#objComissaoTbl [data-real]').forEach(inp=>inp.oninput=()=>{ O.valorReal[inp.dataset.real]=parseFloat(inp.value)||0; save(); updateObjComissaoCalc(); });
   $$('#objComissaoTbl [data-pct]').forEach(inp=>inp.oninput=()=>{
     const p=O.percentuais.find(x=>x.chave===inp.dataset.pct); if(p) p.pct=parseFloat(inp.value)||0;
@@ -2109,28 +2339,16 @@ function renderObjComissao(){
 // nunca toca nos <input>, então digitar não perde o foco nem o dígito já digitado.
 function updateObjComissaoCalc(){
   const O=S.objetivos;
-  let idealInvest=0, realInvest=0, pctInvest=0, idealEssencial=0, realEssencial=0;
+  let idealInvest=0, realInvest=0;
   O.percentuais.forEach(p=>{
     const ideal=O.comissao*p.pct/100, real=O.valorReal[p.chave]||0;
     const cell=document.querySelector(`#objComissaoTbl [data-ideal="${p.chave}"]`);
     if(cell) cell.textContent=brl(ideal);
-    if(p.isInvestimento){ idealInvest+=ideal; realInvest+=real; pctInvest+=p.pct; }
-    if(p.chave==='essencial'){ idealEssencial=ideal; realEssencial=real; }
+    if(p.isInvestimento){ idealInvest+=ideal; realInvest+=real; }
   });
-  const totI=$('#objIdealTotal'), totR=$('#objRealTotal'), totP=$('#objPctTotal');
+  const totI=$('#objIdealTotal'), totR=$('#objRealTotal');
   if(totI) totI.textContent=brl(idealInvest);
   if(totR) totR.textContent=brl(realInvest);
-  if(totP) totP.textContent=(Math.round(pctInvest*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
-  // Restante = comissão − Essencial (real). É o que sobra pra distribuir entre os investimentos.
-  const restante=O.comissao-realEssencial, faltaAlocar=restante-realInvest;
-  const rI=$('#objIdealRestante'), rR=$('#objRealRestante'), rS=$('#objRealRestanteSub');
-  if(rI) rI.textContent=brl(O.comissao-idealEssencial);
-  if(rR){ rR.textContent=brl(restante); rR.style.color=restante<0?'var(--down)':'var(--blue)'; }
-  if(rS){
-    if(Math.abs(faltaAlocar)<0.005){ rS.textContent='tudo distribuído ✓'; rS.style.color='var(--up)'; }
-    else if(faltaAlocar>0){ rS.textContent='falta alocar '+brl(faltaAlocar); rS.style.color='var(--muted)'; }
-    else { rS.textContent='excedeu em '+brl(-faltaAlocar); rS.style.color='var(--down)'; }
-  }
   $('#objComissaoKpis').innerHTML=[
     ['Comissão do mês',brl(O.comissao),'total a distribuir','blue'],
     ['Investimento ideal',brl(idealInvest),'soma das metas (exclui essencial)','amber'],
@@ -2869,8 +3087,9 @@ function renderWatch(){
   const fs=S.watchFiltro||'', q=($('#watchBusca')?.value||'').trim().toLowerCase();
   const vis=S.watch.map((w,i)=>({w,i})).filter(({w})=>(!fs||(w.setor||'Sem setor')===fs)&&(!q||(w.ticker+' '+(w.empresa||'')).toLowerCase().includes(q)));
   const c=$('#watchCont'); if(c) c.textContent=(fs||q)?`${vis.length} de ${S.watch.length} empresas`:`${S.watch.length} empresa${S.watch.length===1?'':'s'}`;
-  $('#radarTbl').innerHTML=`<thead><tr><th>Ticker</th><th>Setor</th><th class="num">Preço</th><th class="num">P. justo</th><th class="num">Margem</th><th class="num">DY</th><th class="num">P/L</th><th class="num">ROE</th><th></th></tr></thead><tbody>`+
-  (vis.map(({w,i})=>{const m=(w.pjusto&&w.px)?(w.pjusto/w.px-1)*100:null;return `<tr><td><span class="tkr">${esc(w.ticker)}</span><br><span style="font-size:11px;color:var(--muted)">${esc(w.empresa||'')}</span></td><td><span class="chip gray">${setorIco(w.setor)}${esc(w.setor||'—')}</span></td><td class="num">${num(w.px)}</td><td class="num">${num(w.pjusto)}</td><td class="num ${m!=null?(m>0?'up':'down'):''}">${m!=null?pct(m):'—'}</td><td class="num">${w.dy!=null?num(w.dy)+'%':'—'}</td><td class="num">${num(w.pl)}</td><td class="num">${w.roe!=null?num(w.roe)+'%':'—'}</td><td style="width:1%;white-space:nowrap"><button class="btn ghost sm" data-wedit="${i}">Editar</button></td></tr>`;}).join('')||`<tr><td colspan="9" class="empty">${S.watch.length?'Nenhuma empresa da watchlist com esse filtro.':'Watchlist vazia — pesquise um setor acima e adicione empresas.'}</td></tr>`)+'</tbody>';
+  $('#radarTbl').innerHTML=`<thead><tr><th>Ticker</th><th>Setor</th><th class="num">Preço</th><th class="num">P. justo</th><th class="num">Margem</th><th class="num">DY</th><th class="num">P/L</th><th class="num">ROE</th><th class="num" title="Premissas de compra atendidas">Premissas</th><th></th></tr></thead><tbody>`+
+  (vis.map(({w,i})=>{const m=(w.pjusto&&w.px)?(w.pjusto/w.px-1)*100:null;return `<tr><td><span class="tkr">${esc(w.ticker)}</span><br><span style="font-size:11px;color:var(--muted)">${esc(w.empresa||'')}</span></td><td><span class="chip gray">${setorIco(w.setor)}${esc(w.setor||'—')}</span></td><td class="num">${num(w.px)}</td><td class="num">${num(w.pjusto)}</td><td class="num ${m!=null?(m>0?'up':'down'):''}">${m!=null?pct(m):'—'}</td><td class="num">${w.dy!=null?num(w.dy)+'%':'—'}</td><td class="num">${num(w.pl)}</td><td class="num">${w.roe!=null?num(w.roe)+'%':'—'}</td><td class="num"><button class="prem-btn" data-wprem="${i}" title="Avaliar pelas premissas">${premChip(w)}</button></td><td style="width:1%;white-space:nowrap"><button class="btn ghost sm" data-wedit="${i}">Editar</button></td></tr>`;}).join('')||`<tr><td colspan="10" class="empty">${S.watch.length?'Nenhuma empresa da watchlist com esse filtro.':'Watchlist vazia — pesquise um setor acima e adicione empresas.'}</td></tr>`)+'</tbody>';
+  $$('#radarTbl [data-wprem]').forEach(b=>b.onclick=()=>avaliarEmpresa(S.watch[+b.dataset.wprem]));
   $$('#radarTbl [data-wedit]').forEach(b=>b.onclick=()=>{ const w=S.watch[+b.dataset.wedit];
     openModal({title:'Editar '+w.ticker+' (watchlist)',fields:WATCH_FIELDS,values:w,
       onSave:v=>{ Object.assign(w,v,{ticker:String(v.ticker).toUpperCase(),pjusto:v.pjusto||null,dy:v.dy||null,roe:v.roe||null,pl:v.pl||null}); renderWatch(); },
@@ -2919,7 +3138,177 @@ $('#setorSel').onchange=()=>{ if($('#setorSel').value) pesquisarSetor(); };
 $('#setorOrd').onchange=()=>{ if(setorRes.length||$('#setorSel').value) pesquisarSetor(); };
 $('#setorLiq').onchange=()=>{ if($('#setorSel').value) pesquisarSetor(); };
 
+/* ---------- Carteira de Ações · Premissas de análise ----------
+   Critérios editáveis para considerar a compra de uma ação (ex.: ROE ≥ 10%).
+   Dois tipos: "indicador" (regra numérica sobre ROE, P/L, P/VP, DY, margem até o preço
+   justo, dívida/EBITDA…) e "checklist" (pergunta sim/não avaliada por empresa).
+   Premissas obrigatórias reprovam a empresa se não forem atendidas. Os valores que não
+   vêm das cotações (ex.: dívida/EBITDA) são preenchidos no botão "Avaliar" de cada empresa. */
+const PREM_IND={
+  roe:{l:'ROE',un:'%',campo:'roe'},
+  pl:{l:'P/L',un:'x',campo:'pl'},
+  pvp:{l:'P/VP',un:'x',campo:'pvp'},
+  dy:{l:'Dividend Yield (12m)',un:'%',campo:'dy'},
+  margemSeg:{l:'Margem até o preço justo',un:'%',calc:x=>(+x.pjusto&&+x.px)?(x.pjusto/x.px-1)*100:null,dica:'calculada com o preço justo e a cotação'},
+  folgaTeto:{l:'Folga até o preço teto',un:'%',calc:x=>(+x.pteto&&+x.px)?(x.pteto/x.px-1)*100:null,dica:'calculada com o preço teto e a cotação'},
+  mcap:{l:'Valor de mercado',un:'R$ bi',calc:x=>x.mcap?x.mcap/1e9:(x.ind?.mcap??null)},
+  divEbitda:{l:'Dívida líquida / EBITDA',un:'x'},
+  margLiq:{l:'Margem líquida',un:'%'},
+  roic:{l:'ROIC',un:'%'},
+  cagrLucro:{l:'Crescimento do lucro (CAGR 5 anos)',un:'%'},
+  cagrReceita:{l:'Crescimento da receita (CAGR 5 anos)',un:'%'},
+  payout:{l:'Payout',un:'%'},
+  liqCorr:{l:'Liquidez corrente',un:'x'},
+  divPl:{l:'Dívida líquida / Patrimônio',un:'x'}
+};
+const PREM_OPS={'>=':'≥','<=':'≤','>':'>','<':'<','entre':'entre'};
+const PREM_SEED=[
+  {id:'p-roe',tipo:'ind',ind:'roe',op:'>=',v:10,obrig:true,ativa:true,nota:'Rentabilidade sobre o patrimônio acima de 10% ao ano'},
+  {id:'p-pl',tipo:'ind',ind:'pl',op:'entre',v:0,v2:15,obrig:false,ativa:true,nota:'Lucro positivo e preço até 15 vezes o lucro'},
+  {id:'p-pvp',tipo:'ind',ind:'pvp',op:'<=',v:2,obrig:false,ativa:true,nota:''},
+  {id:'p-dy',tipo:'ind',ind:'dy',op:'>=',v:6,obrig:false,ativa:true,nota:'Foco em renda passiva'},
+  {id:'p-div',tipo:'ind',ind:'divEbitda',op:'<=',v:3,obrig:false,ativa:true,nota:'Endividamento controlado'},
+  {id:'p-mrg',tipo:'ind',ind:'margemSeg',op:'>=',v:15,obrig:false,ativa:true,nota:'Comprar com desconto sobre o preço justo'},
+  {id:'p-lucro',tipo:'check',nome:'Lucro consistente nos últimos 5 anos',obrig:false,ativa:true,nota:'Sem prejuízos recorrentes'},
+  {id:'p-gov',tipo:'check',nome:'Boa governança (Novo Mercado ou Nível 2)',obrig:false,ativa:true,nota:''}
+];
+const premTxt=p=>{
+  if(p.tipo==='check') return p.nome||'Item do checklist';
+  const I=PREM_IND[p.ind]||{l:p.ind,un:''}, u=I.un==='%'?'%':I.un==='x'?'':' '+I.un;
+  return p.op==='entre'?`${I.l} entre ${num(p.v)}${u} e ${num(p.v2)}${u}`:`${I.l} ${PREM_OPS[p.op]||p.op} ${num(p.v)}${u}`;
+};
+function premValor(x,ind){ // valor do indicador para a empresa (cotações, campos ou preenchido em "Avaliar")
+  const I=PREM_IND[ind]; if(!I) return null;
+  let v=I.calc?I.calc(x):(I.campo?x[I.campo]:null);
+  if(v==null||v===''||isNaN(v)) v=x.ind?.[ind];
+  return (v==null||v===''||isNaN(+v))?null:+v;
+}
+// true = atende · false = não atende · null = sem dado
+function premAvalia(p,x){
+  if(p.tipo==='check'){ const r=x.check?.[p.id]; return r==null?null:!!r; }
+  const v=premValor(x,p.ind); if(v==null) return null;
+  switch(p.op){ case '>=':return v>=p.v; case '<=':return v<=p.v; case '>':return v>p.v; case '<':return v<p.v; case 'entre':return v>=Math.min(p.v,p.v2)&&v<=Math.max(p.v,p.v2); }
+  return null;
+}
+function premResumo(x){
+  const ps=(S.premissas||[]).filter(p=>p.ativa);
+  let ok=0,nao=0,sem=0,obrigFalha=false;
+  ps.forEach(p=>{ const r=premAvalia(p,x); if(r===true) ok++; else if(r===false){ nao++; if(p.obrig) obrigFalha=true; } else sem++; });
+  const total=ps.length, pctv=total?ok/total*100:0;
+  const veredito=!total?{t:'sem premissas',c:'gray'}:obrigFalha?{t:'reprovada',c:'down'}:(nao===0&&sem===0)?{t:'atende todas',c:'up'}:(nao===0)?{t:'faltam dados',c:'blue'}:pctv>=60?{t:'atende a maioria',c:'amber'}:{t:'atende poucas',c:'down'};
+  return {ok,nao,sem,total,pct:pctv,obrigFalha,veredito};
+}
+const premChip=x=>{ const r=premResumo(x); if(!r.total) return '—';
+  return `<span class="chip ${r.veredito.c==='up'?'up up':r.veredito.c==='down'?'down down':r.veredito.c}" title="${esc(r.ok+' atendidas, '+r.nao+' não atendidas, '+r.sem+' sem dado'+(r.obrigFalha?' — falhou em premissa obrigatória':''))}">${r.ok}/${r.total}${r.obrigFalha?' ✕':''}</span>`; };
+
+function renderPremissas(){
+  if(!S.premissas) S.premissas=structuredClone(PREM_SEED);
+  const ps=S.premissas;
+  $('#premLista').innerHTML=ps.length?ps.map((p,i)=>`<div class="prem-row${p.ativa?'':' off'}">
+      <label class="prem-sw" title="${p.ativa?'Desativar':'Ativar'} premissa"><input type="checkbox" data-pon="${i}" ${p.ativa?'checked':''} aria-label="Ativar premissa"><span></span></label>
+      <div class="prem-txt"><b>${esc(premTxt(p))}</b> ${p.tipo==='check'?'<span class="chip gray">checklist</span>':''}${p.obrig?' <span class="chip down down">obrigatória</span>':''}${p.nota?`<div class="prem-nota">${esc(p.nota)}</div>`:''}</div>
+      <div class="prem-acts"><button class="btn ghost sm" data-pup="${i}" ${i?'':'disabled'} title="Subir" aria-label="Subir">↑</button><button class="btn ghost sm" data-pdn="${i}" ${i<ps.length-1?'':'disabled'} title="Descer" aria-label="Descer">↓</button><button class="btn ghost sm" data-ped="${i}">Editar</button></div>
+    </div>`).join(''):'<div class="empty">Nenhuma premissa. Clique em "+ Nova premissa".</div>';
+  $$('#premLista [data-pon]').forEach(c=>c.onchange=()=>{ ps[+c.dataset.pon].ativa=c.checked; save(); renderPremissas(); });
+  $$('#premLista [data-ped]').forEach(b=>b.onclick=()=>editarPremissa(+b.dataset.ped));
+  $$('#premLista [data-pup]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.pup; [ps[i-1],ps[i]]=[ps[i],ps[i-1]]; save(); renderPremissas(); });
+  $$('#premLista [data-pdn]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.pdn; [ps[i+1],ps[i]]=[ps[i],ps[i+1]]; save(); renderPremissas(); });
+  const ativas=ps.filter(p=>p.ativa).length;
+  $('#premCont').textContent=ativas+' de '+ps.length+' ativas';
+  renderPremAvaliacao();
+}
+function premEmpresas(){
+  const fonte=S.premFonte||'watch', lista=[];
+  if(fonte!=='cart') S.watch.forEach((w,i)=>lista.push({x:w,origem:'watch',i}));
+  if(fonte!=='watch') S.acoes.forEach((a,i)=>{ if(fonte==='ambas'&&S.watch.some(w=>w.ticker===a.ticker)) return; lista.push({x:a,origem:'cart',i}); });
+  return lista;
+}
+function renderPremAvaliacao(){
+  const ps=(S.premissas||[]).filter(p=>p.ativa), sel=$('#premFonte'); if(sel) sel.value=S.premFonte||'watch';
+  const so=$('#premSo')?.checked;
+  let rows=premEmpresas().map(e=>({...e,r:premResumo(e.x)}));
+  if(so) rows=rows.filter(e=>!e.r.obrigFalha&&e.r.nao===0&&e.r.sem===0);
+  rows.sort((a,b)=>(a.r.obrigFalha-b.r.obrigFalha)||(b.r.ok-a.r.ok)||(a.r.nao-b.r.nao));
+  const ic=r=>r===true?'<span class="pm ok" title="atende">✓</span>':r===false?'<span class="pm no" title="não atende">✕</span>':'<span class="pm na" title="sem dado — preencha em Avaliar">·</span>';
+  const head=ps.map((p,k)=>`<th class="num prem-col" title="${esc(premTxt(p))}">${k+1}</th>`).join('');
+  $('#premAval').innerHTML=!ps.length?'<div class="empty">Ative ao menos uma premissa acima.</div>':!rows.length?`<div class="empty">${so?'Nenhuma empresa atende a todas as premissas com os dados preenchidos.':'Nenhuma empresa nesta lista. Adicione empresas na watchlist (Radar de Compras).'}</div>`:
+  `<div class="tbl-wrap" style="border:none"><table><thead><tr><th>Empresa</th>${head}<th class="num">Atendidas</th><th>Resultado</th><th></th></tr></thead><tbody>
+  ${rows.map(e=>`<tr><td><span class="tkr">${esc(e.x.ticker)}</span> ${e.origem==='cart'?'<span class="chip amber">carteira</span>':''}<br><span style="font-size:11px;color:var(--muted)">${esc(e.x.empresa||'')}</span></td>
+    ${ps.map(p=>{ const v=p.tipo==='ind'?premValor(e.x,p.ind):null; return `<td class="num" title="${esc(premTxt(p)+(v!=null?' · valor: '+num(v):''))}">${ic(premAvalia(p,e.x))}${v!=null?`<div class="pm-v">${num(v)}</div>`:''}</td>`; }).join('')}
+    <td class="num"><b>${e.r.ok}/${e.r.total}</b><div class="bar" style="height:4px;margin-top:4px"><i style="width:${e.r.pct}%;background:${e.r.obrigFalha?'var(--down)':'var(--up)'}"></i></div></td>
+    <td><span class="chip ${e.r.veredito.c==='up'?'up up':e.r.veredito.c==='down'?'down down':e.r.veredito.c}">${e.r.veredito.t}</span>${e.r.sem?`<div class="prem-nota">${e.r.sem} sem dado</div>`:''}</td>
+    <td style="width:1%"><button class="btn sm" data-pav="${e.origem}:${e.i}">Avaliar</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="prem-legenda">${ps.map((p,k)=>`<span><b>${k+1}</b> ${esc(premTxt(p))}${p.obrig?' (obrigatória)':''}</span>`).join('')}</div>`;
+  $$('#premAval [data-pav]').forEach(b=>b.onclick=()=>{ const [o,i]=b.dataset.pav.split(':'); avaliarEmpresa(o==='cart'?S.acoes[+i]:S.watch[+i]); });
+}
+// Preenche os dados que faltam e responde o checklist de uma empresa
+function avaliarEmpresa(x){
+  if(!x) return;
+  const ps=(S.premissas||[]).filter(p=>p.ativa);
+  const inds=[...new Set(ps.filter(p=>p.tipo==='ind').map(p=>p.ind))];
+  const fields=[], values={};
+  inds.forEach(k=>{ const I=PREM_IND[k]; if(!I) return;
+    if(I.calc&&k!=='mcap'){ fields.push({k:'_c_'+k,type:'note',html:`<b>${esc(I.l)}</b>: ${premValor(x,k)!=null?num(premValor(x,k))+(I.un==='%'?'%':''):'—'} <span style="color:var(--faint)">(${esc(I.dica||'calculado')})</span>`}); return; }
+    fields.push({k:'i_'+k,l:I.l+(I.un==='%'?' (%)':I.un==='x'?' (x)':' ('+I.un+')'),type:'number'}); values['i_'+k]=premValor(x,k)??''; });
+  if(inds.some(k=>PREM_IND[k]?.calc&&k!=='mcap')){ fields.push({k:'pjusto',l:'Preço justo (R$)',type:'number'},{k:'pteto',l:'Preço teto (R$)',type:'number'}); values.pjusto=x.pjusto??''; values.pteto=x.pteto??''; }
+  ps.filter(p=>p.tipo==='check').forEach(p=>{ fields.push({k:'c_'+p.id,l:p.nome+(p.obrig?' (obrigatória)':''),type:'check'}); values['c_'+p.id]=!!x.check?.[p.id]; });
+  fields.push({k:'prev',type:'note'});
+  openModal({title:'Avaliar '+x.ticker+' pelas premissas',fields,values,
+    onRender:form=>{ const prev=form.querySelector('[data-note="prev"]'); prev.innerHTML='Os campos vazios contam como "sem dado". Valores das cotações (P/L, preço) são atualizados pelo ↻ Cotações; os demais você preenche aqui — ficam salvos na empresa.'; },
+    onSave:v=>{
+      x.ind=x.ind||{}; x.check=x.check||{};
+      const blank=k=>{ const el=$('#modalForm [data-k="'+k+'"]'); return !el||el.value===''; };
+      inds.forEach(k=>{ const I=PREM_IND[k]; if(!I||(I.calc&&k!=='mcap')) return; const key='i_'+k, val=blank(key)?null:v[key];
+        if(I.campo) x[I.campo]=val; else x.ind[k]=val; });
+      if('pjusto' in v){ x.pjusto=blank('pjusto')?null:v.pjusto; x.pteto=blank('pteto')?null:v.pteto; }
+      ps.filter(p=>p.tipo==='check').forEach(p=>{ x.check[p.id]=!!v['c_'+p.id]; });
+      renderPremAvaliacao(); if(typeof renderWatch==='function') renderWatch();
+    }});
+}
+function editarPremissa(i){
+  const p=i!=null?S.premissas[i]:null;
+  const TIPOS=['Indicador (regra numérica)','Checklist (sim/não)'];
+  const indOpts=Object.entries(PREM_IND).map(([k,I])=>I.l+(I.un==='%'?' (%)':I.un==='x'?' (x)':' ('+I.un+')'));
+  const indKeys=Object.keys(PREM_IND);
+  const opOpts=['≥ maior ou igual','≤ menor ou igual','> maior que','< menor que','entre'], opKeys=['>=','<=','>','<','entre'];
+  openModal({title:p?'Editar premissa':'Nova premissa',fields:[
+      {k:'tipo',l:'Tipo',type:'select',opts:TIPOS,full:true},
+      {k:'ind',l:'Indicador',type:'select',opts:indOpts},{k:'op',l:'Condição',type:'select',opts:opOpts},
+      {k:'v',l:'Valor',type:'number'},{k:'v2',l:'Até (para "entre")',type:'number'},
+      {k:'nome',l:'Pergunta do checklist (ex.: Empresa tem vantagem competitiva clara?)',full:true},
+      {k:'nota',l:'Por que essa premissa? (opcional)',full:true},
+      {k:'obrig',l:'Obrigatória — reprova a empresa se não for atendida',type:'check'},
+      {k:'ativa',l:'Ativa',type:'check'}],
+    values:p?{tipo:TIPOS[p.tipo==='check'?1:0],ind:indOpts[Math.max(0,indKeys.indexOf(p.ind))],op:opOpts[Math.max(0,opKeys.indexOf(p.op))],v:p.v??'',v2:p.v2??'',nome:p.nome||'',nota:p.nota||'',obrig:!!p.obrig,ativa:p.ativa!==false}
+           :{tipo:TIPOS[0],ind:indOpts[0],op:opOpts[0],v:'',v2:'',nome:'',nota:'',obrig:false,ativa:true},
+    onRender:form=>{
+      const g=k=>form.querySelector(`[data-k="${k}"]`), wrap=k=>g(k).closest('label');
+      const upd=()=>{ const chk=g('tipo').value===TIPOS[1], entre=g('op').value==='entre';
+        ['ind','op','v'].forEach(k=>wrap(k).style.display=chk?'none':''); wrap('v2').style.display=(!chk&&entre)?'':'none'; wrap('nome').style.display=chk?'':'none';
+        wrap('v').firstChild.textContent=entre?'De':'Valor'; };
+      g('tipo').addEventListener('input',upd); g('op').addEventListener('input',upd); upd();
+    },
+    onSave:v=>{
+      const chk=v.tipo===TIPOS[1];
+      const blank=k=>$('#modalForm [data-k="'+k+'"]').value==='';
+      if(chk&&!v.nome.trim()){ alert('Escreva a pergunta do checklist.'); return false; }
+      const op=opKeys[opOpts.indexOf(v.op)];
+      if(!chk&&(blank('v')||(op==='entre'&&blank('v2')))){ alert('Informe o valor da condição.'); return false; }
+      const novo={id:p?.id||uid(),tipo:chk?'check':'ind',obrig:v.obrig,ativa:v.ativa,nota:v.nota.trim(),
+        ...(chk?{nome:v.nome.trim()}:{ind:indKeys[indOpts.indexOf(v.ind)],op,v:v.v,...(op==='entre'?{v2:v.v2}:{})})};
+      if(p) S.premissas[i]=novo; else S.premissas.push(novo);
+      renderPremissas(); if(typeof renderWatch==='function') renderWatch();
+    },
+    onDelete:p?()=>{ S.premissas.splice(i,1); renderPremissas(); if(typeof renderWatch==='function') renderWatch(); }:null});
+}
+$('#premNova').onclick=()=>editarPremissa(null);
+$('#premPadrao').onclick=()=>{ if(!confirm('Restaurar as premissas de exemplo? As suas premissas atuais serão substituídas (as respostas das empresas são mantidas).')) return; S.premissas=structuredClone(PREM_SEED); save(); renderPremissas(); renderWatch(); };
+$('#premFonte').onchange=e=>{ S.premFonte=e.target.value; save(); renderPremAvaliacao(); };
+$('#premSo').onchange=renderPremAvaliacao;
+
 /* ---------- Boot ---------- */
+if(!S.premissas){ S.premissas=structuredClone(PREM_SEED); save(); }
 if(!S.taxasAt || Date.now()-new Date(S.taxasAt)>6*3600*1000) atualizarTaxasBCB().then(f=>{ if(f.length){ renderTape(); refreshCurrentModule(); quotesSub(); } }).catch(()=>{});
 renderTape(); renderDash();
 if(API.token && (!S.lastQuotes || Date.now()-new Date(S.lastQuotes)>30*60*1000)) fetchQuotes(true);
