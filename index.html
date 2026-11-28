@@ -143,6 +143,11 @@ td.num,th.num{text-align:right;font-family:var(--font-mono)}
 .chip.up{background:var(--up-dim)} .chip.down{background:var(--down-dim)}
 .chip.blue{background:var(--blue-dim);color:var(--blue)} .chip.amber{background:var(--amber-dim);color:var(--amber)}
 .chip.gray{background:var(--raised);color:var(--muted)}
+.alocf{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.alocf button{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:99px;padding:4px 11px 4px 9px;cursor:pointer}
+.alocf button i{width:9px;height:9px;border-radius:50%;flex:none}
+.alocf button.off{color:var(--faint);background:transparent;border-style:dashed;text-decoration:line-through}
+.alocf button.off i{opacity:.3}
 .score{font-family:var(--font-mono);font-weight:600}
 
 /* ---------- Buttons ---------- */
@@ -416,8 +421,10 @@ canvas{max-width:100%}
   <div class="grid g2" style="margin-top:14px">
     <div class="card">
       <h3><span class="dot"></span>Distribuição do patrimônio</h3>
-      <p class="sub">Por classe de ativo</p>
+      <p class="sub">Por classe de ativo · toque numa classe para tirá-la ou devolvê-la ao cálculo</p>
+      <div class="alocf" id="alocFiltro"></div>
       <canvas id="chAloc" height="240"></canvas>
+      <div class="note" id="alocNota" style="margin-top:8px"></div>
     </div>
     <div class="card">
       <h3><span class="dot" style="background:var(--blue)"></span>Rumo à liberdade financeira</h3>
@@ -1918,6 +1925,28 @@ function quotesSub(){ const el=$('#mktSub'); if(!el)return;
   el.textContent=(S.lastQuotes?('Ações e FIIs via brapi.dev — atualizadas em '+new Date(S.lastQuotes).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' · Selic, CDI e IPCA no acumulado do ano'):'Ações e FIIs via brapi.dev — clique em ↻ Cotações no topo · Selic, CDI e IPCA no acumulado do ano')+(extra.length?' · '+extra.join(' · '):''); }
 
 /* ---------- F1 Meu Patrimônio ---------- */
+// Distribuição do patrimônio: classes que podem ser tiradas do cálculo (S.alocExcl guarda as excluídas)
+function alocClasses(T){
+  T=T||chartTheme(); const ex=S.alocExcl||[];
+  return [{k:'acoes',l:'Ações',v:totAcoes().pat,c:T.blue},{k:'fiis',l:'FIIs',v:totFiis().pat,c:T.up},
+          {k:'rfl',l:'Renda Fixa Listada',v:totRfl().pat,c:T.amber},{k:'emp',l:'Empreendimentos',v:totEmp().pat,c:T.violet}]
+    .filter(c=>c.v>0||ex.includes(c.k)).map(c=>({...c,off:ex.includes(c.k)}));
+}
+function renderAlocFiltro(){
+  const box=$('#alocFiltro'); if(!box) return;
+  const al=alocClasses(), inc=al.filter(c=>!c.off), out=al.filter(c=>c.off);
+  const tot=al.reduce((a,c)=>a+c.v,0), totInc=inc.reduce((a,c)=>a+c.v,0);
+  box.innerHTML=al.map(c=>`<button type="button" data-aloc="${c.k}" class="${c.off?'off':''}" title="${c.off?'Fora do cálculo — clique para incluir':'Clique para tirar do cálculo'}"><i style="background:${c.c}"></i>${esc(c.l)}</button>`).join('');
+  box.querySelectorAll('[data-aloc]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.aloc, ex=S.alocExcl||[];
+    if(ex.includes(k)) S.alocExcl=ex.filter(x=>x!==k);
+    else { if(inc.length<=1) return; S.alocExcl=[...ex,k]; }   // mantém pelo menos uma classe no gráfico
+    save(); renderDash();
+  });
+  $('#alocNota').innerHTML=out.length
+    ? `Considerando <b>${brl(totInc)}</b> de ${brl(tot)} · fora do cálculo: ${out.map(c=>esc(c.l)+' ('+brl(c.v)+')').join(', ')}. O patrimônio total acima continua com tudo.`
+    : `Todas as classes no cálculo · total ${brl(tot)}`;
+}
 function renderDash(){
   const h=new Date().getHours();
   $('#greet').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', Gui';
@@ -1927,8 +1956,10 @@ function renderDash(){
   const rendaMes=tf.rend+trf.rend+te.renda;
   $('#dashKpis').innerHTML=[['Patrimônio total',brl(pat),pct(rent)+' sobre o custo'+(te.pat?' · inclui empreendimentos':''),cls(rent)],['Renda passiva mensal',brl(rendaMes),'≈ '+brl(rendaMes*12)+'/ano'+(te.renda?' · inclui Airbnb':''),'up'],['Valor investido',brl(custo),'capital aportado','blue'],['Resultado',brl(pat-custo),'ganho/perda de capital',cls(pat-custo)]].map(k=>`<div class="kpi"><div class="lbl">${kpiIco(k[0])}${k[0]}</div><div class="val">${k[1]}</div><div class="delta ${k[3]}">${k[2]}</div></div>`).join('');
   if(window.Chart){ setChartDefaults(); const T=chartTheme();
-    mkChart('chAloc',{type:'doughnut',plugins:[pctSlices],data:{labels:['Ações','FIIs','Renda Fixa Listada',...(te.pat?['Empreendimentos']:[])],datasets:[{data:[ta.pat,tf.pat,trf.pat,...(te.pat?[te.pat]:[])],backgroundColor:[T.blue,T.up,T.amber,T.violet],borderWidth:0}]},options:doughnutOpts()});
+    const al=alocClasses(T), inc=al.filter(c=>!c.off);
+    mkChart('chAloc',{type:'doughnut',plugins:[pctSlices],data:{labels:inc.map(c=>c.l),datasets:[{data:inc.map(c=>c.v),backgroundColor:inc.map(c=>c.c),borderWidth:0}]},options:doughnutOpts()});
   }
+  renderAlocFiltro();
   const m=S.meta, alvo=m.custo*12/(m.yield/100), prog=Math.min(100,pat/alvo*100);
   $('#dashLiberdade').innerHTML=`<div style="display:flex;justify-content:space-between;font-size:12.5px"><span class="lbl" style="color:var(--muted)">Patrimônio × meta de liberdade</span><span style="font-family:var(--font-mono)">${brl(pat)} / ${brl(alvo)}</span></div><div class="bar"><i style="width:${prog}%"></i></div><div style="margin-top:12px;font-size:13px">Sua renda passiva de <b>${brl(rendaMes)}/mês</b> já cobre <b class="up">${num(m.custo?rendaMes/m.custo*100:0)}%</b> do custo de vida desejado (${brl(m.custo)}/mês).<div style="font-size:12px;color:var(--muted);margin-top:6px">Detalhes e projeção em <b>Liberdade Financeira (F5)</b>.</div></div>`;
   const fiisAlvo=S.fiiRadar.filter(f=>f.vp&&f.px/f.vp<0.799).sort((a,b)=>a.px/a.vp-b.px/b.vp);
