@@ -1930,7 +1930,7 @@ function alocClasses(T){
   T=T||chartTheme(); const ex=S.alocExcl||[];
   return [{k:'acoes',l:'Ações',v:totAcoes().pat,c:T.blue},{k:'fiis',l:'FIIs',v:totFiis().pat,c:T.up},
           {k:'rfl',l:'Renda Fixa Listada',v:totRfl().pat,c:T.amber},{k:'emp',l:'Empreendimentos',v:totEmp().pat,c:T.violet}]
-    .filter(c=>c.v>0||ex.includes(c.k)).map(c=>({...c,off:ex.includes(c.k)}));
+    .map(c=>({...c,off:ex.includes(c.k)}));
 }
 function renderAlocFiltro(){
   const box=$('#alocFiltro'); if(!box) return;
