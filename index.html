@@ -793,6 +793,30 @@ function load(){ try{ S=JSON.parse(localStorage.getItem(KEY))||structuredClone(S
       if(!(x.socios||[]).length) x.socios=[{id:uid(),nome:'Guilherme',part:null},{id:uid(),nome:'Thiago',part:null}]; });
     if(fv.length) S.migFerva1=true;
   }
+  if(!S.migFerva2){ // v21: participação 50/50 + aportes da planilha de controle (mai–out/2026)
+    const fv=(S.empreendimentos||[]).find(x=>/ferva/i.test(x.nome||''));
+    if(fv){
+      const sid=n=>(fv.socios||[]).find(s=>s.nome.toLowerCase()===n.toLowerCase())?.id;
+      if(!sid('Guilherme')) (fv.socios=fv.socios||[]).push({id:uid(),nome:'Guilherme',part:null});
+      if(!sid('Thiago')) fv.socios.push({id:uid(),nome:'Thiago',part:null});
+      fv.socios.forEach(s=>{ if(/^(guilherme|thiago)$/i.test(s.nome)) s.part=50; });
+      const G=sid('Guilherme'), T=sid('Thiago');
+      const jaTem=(fv.etapas||[]).some(et=>/qualiment|cereal|localweb/i.test(et.nome||'')||(et.lancs||[]).some(l=>/qualiment|cereal|localweb/i.test(l.desc||'')));
+      if(!jaTem){ // só importa se esses custos ainda não foram lançados à mão
+        const M=['','jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+        const etapa=(nome,status)=>{ let et=(fv.etapas=fv.etapas||[]).find(x=>x.nome.toLowerCase()===nome.toLowerCase());
+          if(!et){ et={id:uid(),nome,status,orcamento:null,prazo:null,lancs:[]}; fv.etapas.push(et); } return et; };
+        const lanc=(et,mes,quem,valor,desc)=>(et.lancs=et.lancs||[]).push({id:'fvimp-'+uid(),d:'2026-'+String(mes).padStart(2,'0')+'-01',desc:desc+' · '+M[mes]+'/26',valor,pagoPor:quem});
+        const zc=etapa('Zona Cerealista','Concluída'); lanc(zc,5,G,25,'Zona Cerealista');
+        const q=etapa('Qualimentos JR','Em andamento');
+        for(let m=6;m<=10;m++){ lanc(q,m,G,500,'Qualimentos JR'); lanc(q,m,T,958.66,'Qualimentos JR'); }
+        const lw=etapa('Assinatura e-mail e internet (Localweb)','Em andamento');
+        for(let m=7;m<=10;m++) lanc(lw,m,T,94,'Localweb · e-mail e internet');
+        etapa('Registro de marca','Planejada');
+      }
+      S.migFerva2=true;
+    }
+  }
   if(!S.taxas){ // referência até a 1ª consulta ao Banco Central: Copom de 16/09/2026 (Selic 13,75%; CDI ≈ Selic − 0,10)
     S.taxas={selic:13.75,cdi:13.65,fonte:'ref',ref:'Copom de 16/09/2026'};
     const c=(S.mercado||[]).find(x=>/^CDI/.test(x.n)); if(c) c.s=String(c.s||'').replace(/taxa atual [\d.,]+%/,'taxa atual 13,65%');
