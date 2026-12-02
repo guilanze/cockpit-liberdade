@@ -786,6 +786,13 @@ function load(){ try{ S=JSON.parse(localStorage.getItem(KEY))||structuredClone(S
     }
     S.migFin2=true;
   }
+  if(!S.migFerva1){ // v20: Ferva Drinks é sociedade (Guilherme + Thiago) — controle do projeto, fora do patrimônio.
+    // A parte do Guilherme já é controlada em Metas & Aportes › Aposentadoria.
+    const fv=(S.empreendimentos||[]).filter(x=>/ferva/i.test(x.nome||''));
+    fv.forEach(x=>{ x.somarPatrimonio=false; x.rendaPassiva=false;
+      if(!(x.socios||[]).length) x.socios=[{id:uid(),nome:'Guilherme',part:null},{id:uid(),nome:'Thiago',part:null}]; });
+    if(fv.length) S.migFerva1=true;
+  }
   if(!S.taxas){ // referência até a 1ª consulta ao Banco Central: Copom de 16/09/2026 (Selic 13,75%; CDI ≈ Selic − 0,10)
     S.taxas={selic:13.75,cdi:13.65,fonte:'ref',ref:'Copom de 16/09/2026'};
     const c=(S.mercado||[]).find(x=>/^CDI/.test(x.n)); if(c) c.s=String(c.s||'').replace(/taxa atual [\d.,]+%/,'taxa atual 13,65%');
@@ -2274,7 +2281,7 @@ function empDetHTML(e,st){
     const L=(et.lancs||[]).slice().sort((a,b)=>String(a.d||'').localeCompare(String(b.d||'')));
     if(!L.length) return;
     rows+=grupo(esc(et.nome),etapaTotal(et));
-    L.forEach(l=>rows+=linha(fd(l.d),esc(l.desc||'—')+(l.financiado?' <span class="chip amber">financiado</span>':''),brl(+l.valor||0)));
+    L.forEach(l=>rows+=linha(fd(l.d),esc(l.desc||'—')+(l.financiado?' <span class="chip amber">financiado</span>':'')+(empSocios(e).length?` <span class="chip ${socioNome(e,l.pagoPor)?'gray':'amber'}">${socioNome(e,l.pagoPor)?esc(socioNome(e,l.pagoPor)):'sem sócio'}</span>`:''),brl(+l.valor||0)));
   });
   const vazias=(e.etapas||[]).filter(et=>!(et.lancs||[]).length).map(et=>esc(et.nome));
   if(fs){
@@ -2390,15 +2397,97 @@ function totEmp(){
     return t;
   },{pat:0,custo:0,renda:0});
 }
+/* ---------- Sócios / aportes por pessoa ----------
+   e.socios=[{id,nome,part}] (part = participação acordada em %, opcional). Cada lançamento
+   de custo guarda pagoPor (id do sócio). O card soma o que cada um aportou, compara com a
+   participação acordada e diz quanto falta para equalizar.                                   */
+const empSocios=e=>e.socios||[];
+const socioNome=(e,id)=>empSocios(e).find(s=>s.id===id)?.nome||'';
+const SOCIO_CORES=['var(--amber)','var(--blue)','var(--up)','var(--violet)','var(--down)','#5AC8FA'];
+const SEM_SOCIO='— não identificado —';
+function sociosStats(e){
+  const L=empSocios(e); if(!L.length) return null;
+  const por={}; L.forEach((s,k)=>por[s.id]={s,cor:SOCIO_CORES[k%SOCIO_CORES.length],total:0,n:0});
+  let semId=0, semN=0;
+  (e.etapas||[]).forEach(et=>(et.lancs||[]).forEach(l=>{ const v=+l.valor||0, p=por[l.pagoPor];
+    if(p){ p.total+=v; p.n++; } else { semId+=v; semN++; } }));
+  const rows=Object.values(por), ident=rows.reduce((s,p)=>s+p.total,0);
+  const somaPart=L.reduce((s,x)=>s+(+x.part||0),0), temPart=somaPart>0;
+  const lucro=empStats(e).lucroAcum||0;
+  // equalização: quem está abaixo da proporção acordada aporta até alcançar quem está mais à frente
+  const k=temPart?Math.max(...rows.map(r=>(+r.s.part||0)>0?r.total/(+r.s.part):0)):0;
+  rows.forEach(r=>{ const p=(+r.s.part||0);
+    r.pct=ident?r.total/ident*100:0;
+    r.partN=temPart?p/somaPart*100:null;
+    r.cota=temPart?ident*p/somaPart:null;
+    r.dif=temPart?r.total-r.cota:null;
+    r.falta=temPart&&p>0?Math.max(0,round2(k*p-r.total)):null;
+    r.lucro=temPart?lucro*p/somaPart:(ident?lucro*r.total/ident:0); });
+  return {rows,ident,semId:round2(semId),semN,temPart,somaPart,lucro};
+}
+function sociosCardHTML(e){
+  const ss=sociosStats(e);
+  if(!ss) return '';
+  const brlS=v=>v==null?'—':brl(v);
+  const cols=Math.min(4,ss.rows.length+(ss.semId?1:0));
+  return `<div class="card" style="margin-top:14px">
+    <h3><span class="dot" style="background:var(--violet)"></span>Aportes por sócio<button class="btn ghost sm" id="empSocios" style="margin-left:auto">Editar sócios</button></h3>
+    <p class="sub">Soma dos custos de implementação pagos por cada sócio. Ao lançar um custo, escolha em "Pago por" quem colocou o dinheiro.</p>
+    <div class="grid g${Math.max(2,cols)}" style="margin-top:12px">
+      ${ss.rows.map(r=>`<div class="kpi"><div class="lbl"><span class="dot" style="background:${r.cor};display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:6px"></span>${esc(r.s.nome)}</div><div class="val" style="font-size:19px">${brl(r.total)}</div><div class="delta" style="color:var(--muted)">${num(r.pct)}% dos aportes · ${r.n} lançamento${r.n===1?'':'s'}</div></div>`).join('')}
+      ${ss.semId?`<div class="kpi"><div class="lbl">Sem sócio definido</div><div class="val" style="font-size:19px;color:var(--amber)">${brl(ss.semId)}</div><div class="delta" style="color:var(--muted)">${ss.semN} lançamento${ss.semN===1?'':'s'} · <a href="#" id="empIdentificar" style="color:var(--amber)">identificar</a></div></div>`:''}
+    </div>
+    ${ss.ident?`<div class="bar" style="margin-top:14px;display:flex;height:10px">${ss.rows.filter(r=>r.total>0).map(r=>`<i style="width:${r.pct}%;background:${r.cor};border-radius:0" title="${esc(r.s.nome)} · ${num(r.pct)}%"></i>`).join('')}</div>`:''}
+    <div class="tbl-wrap" style="margin-top:14px;border:none"><table><thead><tr><th>Sócio</th><th class="num">Aportado</th><th class="num">% dos aportes</th><th class="num">Participação acordada</th><th class="num">Cota pela participação</th><th class="num">Diferença</th><th class="num">Lucro proporcional</th></tr></thead><tbody>
+      ${ss.rows.map(r=>`<tr><td>${esc(r.s.nome)}</td><td class="num">${brl(r.total)}</td><td class="num">${num(r.pct)}%</td><td class="num">${r.partN!=null?num(r.partN)+'%':'—'}</td><td class="num">${brlS(r.cota)}</td><td class="num ${r.dif!=null?cls(r.dif):''}">${r.dif!=null?(r.dif>0?'+':'')+brl(r.dif):'—'}</td><td class="num">${brl(r.lucro)}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td style="font-weight:700">Total identificado</td><td class="num" style="font-weight:700">${brl(ss.ident)}</td><td colspan="5"></td></tr></tfoot></table></div>
+    ${ss.temPart&&ss.rows.some(r=>r.falta>0.5)?`<div class="emp-base" style="margin-top:10px"><b>Para equalizar na participação acordada:</b> ${ss.rows.filter(r=>r.falta>0.5).map(r=>`${esc(r.s.nome)} aporta ${brl(r.falta)}`).join(' · ')}.</div>`:''}
+    <div class="note" style="margin-top:8px">${ss.temPart?'Diferença = aportado − cota pela participação acordada, sobre o total identificado. ':'Defina a participação acordada de cada sócio em "Editar sócios" para ver a cota de cada um e quanto falta para equalizar. '}Lucro proporcional = lucro líquido acumulado do controle mensal${ss.temPart?' × participação acordada':' × % dos aportes'}.${ss.semId?` ${brl(ss.semId)} em lançamentos ainda sem sócio não entram na divisão.`:''}${finStats(e)?' Juros e encargos do financiamento não são atribuídos a sócios.':''}</div>
+  </div>`;
+}
+function empSociosEditar(e){
+  const L=empSocios(e);
+  openModal({title:'Sócios · '+e.nome,fields:[{k:'lista',type:'note'},{k:'info',type:'note',html:'A participação acordada é opcional (ex.: 50 e 50, ou 60 e 40). Deixe em branco se ainda não foi definida — a divisão usa então o quanto cada um aportou. Remover um sócio deixa os lançamentos dele como "não identificado".'}],
+    onRender:form=>{
+      const box=form.querySelector('[data-note="lista"]'); box.classList.remove('note-box'); box.classList.add('custos-box');
+      box.innerHTML=`<div class="custos-head"><b>Sócios</b><span class="sp"></span><button type="button" class="btn sm" id="sAdd">+ Sócio</button></div><div id="sRows"></div>`;
+      const rows=box.querySelector('#sRows');
+      const add=(s={})=>{ const r=document.createElement('div'); r.className='custo-row'; r.dataset.sid=s.id||'';
+        r.innerHTML=`<input class="s-nome" placeholder="Nome (ex.: Thiago)" value="${esc(s.nome||'')}"><input class="s-part" type="number" step="any" placeholder="% (opcional)" value="${s.part??''}"><button type="button" class="btn ghost sm s-del" title="Remover" aria-label="Remover sócio">✕</button>`;
+        r.querySelector('.s-del').onclick=()=>r.remove(); rows.appendChild(r); return r; };
+      (L.length?L:[{},{}]).forEach(s=>add(s));
+      box.querySelector('#sAdd').onclick=()=>add().querySelector('.s-nome').focus();
+      form.__srows=rows; },
+    onSave:()=>{
+      const novos=[...$('#modalForm').__srows.querySelectorAll('.custo-row')].map(r=>({id:r.dataset.sid||uid(),nome:r.querySelector('.s-nome').value.replace(/[<>&"]/g,'').trim(),part:r.querySelector('.s-part').value===''?null:round2(parseFloat(r.querySelector('.s-part').value)||0)})).filter(s=>s.nome);
+      if(new Set(novos.map(s=>s.nome.toLowerCase())).size!==novos.length){ alert('Há dois sócios com o mesmo nome.'); return false; }
+      if(novos.some(s=>s.part!=null&&s.part<0)){ alert('A participação não pode ser negativa.'); return false; }
+      e.socios=novos; const ids=new Set(novos.map(s=>s.id));
+      (e.etapas||[]).forEach(et=>(et.lancs||[]).forEach(l=>{ if(l.pagoPor&&!ids.has(l.pagoPor)) delete l.pagoPor; }));
+      renderEmpreend(); }});
+}
+// Atribui de uma vez os lançamentos que ainda não têm sócio
+function empIdentificar(e){
+  const pend=[]; (e.etapas||[]).forEach(et=>(et.lancs||[]).forEach(l=>{ if(!socioNome(e,l.pagoPor)) pend.push({et,l}); }));
+  if(!pend.length) return;
+  const fd=d=>d?new Date(d+'T12:00').toLocaleDateString('pt-BR'):'sem data';
+  const opts=[SEM_SOCIO,...empSocios(e).map(s=>s.nome)];
+  openModal({title:'Quem pagou cada custo · '+e.nome,fields:[{k:'lista',type:'note'}],
+    onRender:form=>{ const box=form.querySelector('[data-note="lista"]'); box.classList.remove('note-box'); box.classList.add('custos-box');
+      box.innerHTML=`<div class="custos-head"><b>${pend.length} lançamento${pend.length===1?'':'s'} sem sócio</b><span class="sp"></span>${empSocios(e).map(s=>`<button type="button" class="btn ghost sm" data-todos="${esc(s.nome)}">Todos: ${esc(s.nome)}</button>`).join('')}</div>`+
+        pend.map((p,k)=>`<div class="custo-row" style="grid-template-columns:1fr auto auto;align-items:center"><div style="font-size:12.5px">${esc(p.l.desc||'—')}<small style="display:block;color:var(--faint)">${esc(p.et.nome)} · ${fd(p.l.d)}</small></div><div style="font-family:var(--font-mono);font-size:12.5px">${brl(+p.l.valor||0)}</div><select data-pend="${k}" style="width:auto">${opts.map(o=>`<option>${esc(o)}</option>`).join('')}</select></div>`).join('');
+      box.querySelectorAll('[data-todos]').forEach(b=>b.onclick=()=>box.querySelectorAll('[data-pend]').forEach(s=>s.value=b.dataset.todos)); },
+    onSave:()=>{ $$('#modalForm [data-pend]').forEach(s=>{ const p=pend[+s.dataset.pend], so=empSocios(e).find(x=>x.nome===s.value); if(so) p.l.pagoPor=so.id; }); renderEmpreend(); }});
+}
 
 function renderEmpreend(){
   const E=S.empreendimentos||[];
   if(!E.find(e=>e.id===S.empAtivo)) S.empAtivo=E[0]?.id;
   // KPIs gerais
-  let inv=0,l12=0,rm=0,andamento=0;
-  E.forEach(e=>{ const st=empStats(e); inv+=st.invest; l12+=st.lucro12; rm+=st.lucroMedio||0; andamento+=(e.etapas||[]).filter(x=>x.status==='Em andamento').length; });
+  let inv=0,l12=0,rm=0,andamento=0,fora=0;
+  E.forEach(e=>{ const st=empStats(e); inv+=st.invest; if(!e.somarPatrimonio) fora+=st.invest; l12+=st.lucro12; rm+=st.lucroMedio||0; andamento+=(e.etapas||[]).filter(x=>x.status==='Em andamento').length; });
   $('#empKpis').innerHTML=[
-    ['Investido em empreendimentos',brl(inv),E.length+' empreendimento'+(E.length===1?'':'s'),'blue'],
+    ['Investido em empreendimentos',brl(inv),E.length+' empreendimento'+(E.length===1?'':'s')+(fora?' · '+brl(fora)+' fora do patrimônio':''),'blue'],
     ['Lucro líquido · 12 meses',brl(l12),'soma dos meses lançados',cls(l12)],
     ['Lucro médio mensal',brl(rm),'média dos últimos meses lançados',cls(rm)],
     ['Etapas em andamento',String(andamento),'na implementação','amber']
@@ -2411,7 +2500,7 @@ function renderEmpreend(){
 }
 function empHTML(e){
   const st=empStats(e), imovel=!!e.ocupacao;
-  const chips=[e.somarPatrimonio?'<span class="chip blue">somado ao patrimônio</span>':'', e.rendaPassiva?'<span class="chip up up">lucro conta como renda passiva</span>':''].join(' ');
+  const chips=[e.somarPatrimonio?'<span class="chip blue">somado ao patrimônio</span>':'<span class="chip gray">controle do projeto · fora do patrimônio</span>', e.rendaPassiva?'<span class="chip up up">lucro conta como renda passiva</span>':'', empSocios(e).length?`<span class="chip amber">sociedade · ${empSocios(e).map(s=>esc(s.nome)).join(', ')}</span>`:''].join(' ');
   const kpis=[
     ['Investimento total',brl(st.invest),'custos de implementação','blue'],
     ['Lucro líquido médio/mês',st.lucroMedio!=null?brl(st.lucroMedio):'—',st.ult.length?'média de '+st.ult.length+' '+(st.ult.length===1?'mês':'meses'):'sem meses lançados',st.lucroMedio!=null?cls(st.lucroMedio):'amber'],
@@ -2439,6 +2528,7 @@ function empHTML(e){
         <span class="emp-total">Total investido <b>${brl(st.invest)}</b>${orc?` <span style="color:var(--faint)">· orçado ${brl(orc)}</span>`:''}</span></div>
       ${etapas}
   </div>
+  ${sociosCardHTML(e)}
   <div class="emp-split" style="margin-top:14px">
     ${finCardHTML(e)}
     <div class="card"><h3><span class="dot" style="background:var(--blue)"></span>Composição do investimento</h3><p class="sub">Quanto cada etapa representa do total</p><canvas id="chEmpComp" height="250"></canvas></div>
@@ -2500,7 +2590,7 @@ function etapaHTML(e,et,i){
       <button class="mov-btn" data-mv="${i}:-1" title="Voltar para ${EMP_STATUS[col-1]||''}" aria-label="Mover para a coluna anterior" ${col<=0?'disabled style="opacity:.3"':''}>‹</button>
       <button class="mov-btn" data-mv="${i}:1" title="Avançar para ${EMP_STATUS[col+1]||''}" aria-label="Mover para a próxima coluna" ${col>=2?'disabled style="opacity:.3"':''}>›</button>
       <button class="mov-btn mais" data-lanc="${i}" title="Lançar custo nesta etapa" aria-label="Lançar custo">+</button><button class="btn ghost sm" data-etapa="${i}">Editar</button></div>
-    ${aberto?`<div class="etapa-lancs">${lancs.length?lancs.map(l=>`<div class="kb-lanc" data-lanc-edit="${i}:${l.id}" title="Clique para editar ou excluir"><div class="d">${esc(l.desc||'—')}${l.financiado?' <span class="chip amber">financiado</span>':''}<small>${l.d?fd(l.d):'sem data'}</small></div><div class="v">${brl(+l.valor||0)}</div></div>`).join(''):'<div class="empty" style="padding:12px">Nenhum custo lançado ainda — use o botão + desta etapa.</div>'}</div>`:''}
+    ${aberto?`<div class="etapa-lancs">${lancs.length?lancs.map(l=>`<div class="kb-lanc" data-lanc-edit="${i}:${l.id}" title="Clique para editar ou excluir"><div class="d">${esc(l.desc||'—')}${l.financiado?' <span class="chip amber">financiado</span>':''}<small>${l.d?fd(l.d):'sem data'}${empSocios(e).length?' · '+(socioNome(e,l.pagoPor)?'pago por '+esc(socioNome(e,l.pagoPor)):'<span style="color:var(--amber)">sem sócio</span>'):''}</small></div><div class="v">${brl(+l.valor||0)}</div></div>`).join(''):'<div class="empty" style="padding:12px">Nenhum custo lançado ainda — use o botão + desta etapa.</div>'}</div>`:''}
   </div>`;
 }
 function finCardHTML(e){
@@ -2680,6 +2770,8 @@ function empBind(e){
   $('#empNovaEtapa').onclick=()=>empEtapa(e,null);
   $$('#empBody [data-etapa]').forEach(b=>b.onclick=()=>empEtapa(e,+b.dataset.etapa));
   kbBind(e);
+  const sb=$('#empSocios'); if(sb) sb.onclick=()=>empSociosEditar(e);
+  const si=$('#empIdentificar'); if(si) si.onclick=ev=>{ ev.preventDefault(); empIdentificar(e); };
   const db_=$('#empDetBtn'); if(db_) db_.onclick=()=>{ empDet.has(e.id)?empDet.delete(e.id):empDet.add(e.id); renderEmpreend(); };
   const dc_=$('#empDetFechar'); if(dc_) dc_.onclick=()=>{ empDet.delete(e.id); renderEmpreend(); };
   const fe=$('#finEditar'); if(fe) fe.onclick=()=>finEditar(e);
@@ -2688,9 +2780,12 @@ function empBind(e){
   $$('#empBody [data-extra]').forEach(b=>b.onclick=()=>finExtra(e,b.dataset.extra));
   $$('#empBody [data-lanc-edit]').forEach(b=>b.onclick=()=>{
     const [i,id]=b.dataset.lancEdit.split(':'); const et=e.etapas[+i], l=et.lancs.find(x=>x.id===id);
-    openModal({title:'Editar custo · '+et.nome,fields:[{k:'desc',l:'Descrição',full:true},{k:'valor',l:'Valor (R$)',type:'number'},{k:'d',l:'Data',type:'date'}],values:l,
+    const soc=empSocios(e).length?[{k:'pagoPor',l:'Pago por',type:'select',opts:[SEM_SOCIO,...empSocios(e).map(s=>s.nome)]}]:[];
+    openModal({title:'Editar custo · '+et.nome,fields:[{k:'desc',l:'Descrição',full:true},{k:'valor',l:'Valor (R$)',type:'number'},{k:'d',l:'Data',type:'date'},...soc],values:{...l,pagoPor:socioNome(e,l.pagoPor)||SEM_SOCIO},
       delMsg:'Excluir o custo "'+(l.desc||'sem descrição')+'" de '+brl(+l.valor||0)+'?',
-      onSave:v=>{ Object.assign(l,{desc:v.desc.trim(),valor:round2(v.valor),d:v.d}); renderEmpreend(); },
+      onSave:v=>{ Object.assign(l,{desc:v.desc.trim(),valor:round2(v.valor),d:v.d});
+        if(soc.length){ const so=empSocios(e).find(x=>x.nome===v.pagoPor); if(so) l.pagoPor=so.id; else delete l.pagoPor; }
+        renderEmpreend(); },
       onDelete:()=>{ et.lancs=et.lancs.filter(x=>x.id!==id); renderEmpreend(); }});
   });
   const mn=$('#empMesNovo'); if(mn) mn.onclick=()=>empMes(e,null);
@@ -2716,13 +2811,16 @@ function empBind(e){
 function empLancar(e,i){
   const nomes=(e.etapas||[]).map(et=>et.nome);
   if(!nomes.length){ alert('Crie uma etapa primeiro (+ Nova etapa).'); return; }
-  const fields=[...(i==null?[{k:'etapa',l:'Etapa',type:'select',opts:nomes,full:true}]:[]),{k:'desc',l:'Descrição do gasto (ex.: mão de obra, piso, sofá…)',full:true},{k:'valor',l:'Valor (R$)',type:'number'},{k:'d',l:'Data',type:'date'}];
-  openModal({title:'Lançar custo'+(i!=null?' · '+e.etapas[i].nome:''),fields,values:{etapa:nomes[0],d:hojeISO()},
+  const soc=empSocios(e).length?[{k:'pagoPor',l:'Pago por (quem colocou o dinheiro)',type:'select',opts:[SEM_SOCIO,...empSocios(e).map(s=>s.nome)],full:true}]:[];
+  const fields=[...(i==null?[{k:'etapa',l:'Etapa',type:'select',opts:nomes,full:true}]:[]),{k:'desc',l:'Descrição do gasto (ex.: mão de obra, piso, sofá…)',full:true},{k:'valor',l:'Valor (R$)',type:'number'},{k:'d',l:'Data',type:'date'},...soc];
+  openModal({title:'Lançar custo'+(i!=null?' · '+e.etapas[i].nome:''),fields,values:{etapa:nomes[0],d:hojeISO(),pagoPor:socioNome(e,e.ultimoSocio)||SEM_SOCIO},
     onRender:f=>setTimeout(()=>f.querySelector('[data-k="desc"]').focus(),30),
     onSave:v=>{
       if(!(v.valor>0)){ alert('Informe o valor do gasto.'); return false; }
       const et=i!=null?e.etapas[i]:e.etapas[nomes.indexOf(v.etapa)];
-      (et.lancs=et.lancs||[]).push({id:uid(),d:v.d,desc:(v.desc||'').trim(),valor:round2(v.valor)});
+      const so=empSocios(e).find(x=>x.nome===v.pagoPor);
+      (et.lancs=et.lancs||[]).push({id:uid(),d:v.d,desc:(v.desc||'').trim(),valor:round2(v.valor),...(so?{pagoPor:so.id}:{})});
+      if(so) e.ultimoSocio=so.id;
       if(!et.status||et.status==='Planejada') et.status='Em andamento';
       empOpen.add(e.id+':'+et.id); renderEmpreend();
     }});
@@ -2789,7 +2887,7 @@ function empEditar(e){
       {k:'nome',l:'Nome',full:true},{k:'descricao',l:'Descrição',full:true},
       {k:'valorMercado',l:'Valor de mercado estimado (R$) — opcional; sem ele, o patrimônio usa o total investido',type:'number',full:true},
       {k:'icon',l:'Ícone',type:'icon',opts:EMP_ICONES},
-      {k:'somarPatrimonio',l:'Somar ao Patrimônio total (F1) e à Liberdade Financeira',type:'check'},
+      {k:'somarPatrimonio',l:'Somar ao Patrimônio total (F1) e à Liberdade Financeira — desmarque em sociedades ou quando sua parte já é controlada em Metas & Aportes',type:'check'},
       {k:'rendaPassiva',l:'Contar o lucro líquido médio como renda passiva',type:'check'},
       {k:'controleMensal',l:'Ter controle mensal de renda',type:'check'},
       {k:'ocupacao',l:'Controlar noites ocupadas, diária e ocupação (hospedagem)',type:'check'}],
