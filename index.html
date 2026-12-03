@@ -1310,6 +1310,7 @@ const AC_FIELDS=[
   {k:'qtd',l:'Quantidade',type:'number'},{k:'pm',l:'Preço médio (R$)',type:'number'},{k:'px',l:'Preço atual (R$)',type:'number'},
   {k:'divs',l:'Dividendos recebidos (R$)',type:'number'},{k:'jcp',l:'JCP recebido (R$)',type:'number'},
   {k:'pjusto',l:'Preço justo (R$)',type:'number'},{k:'pteto',l:'Preço teto (R$)',type:'number'},
+  {k:'dpaProj',l:'Dividendo projetado por ação no ano (R$) — p/ teto projetivo; vazio = últimos 12 meses',type:'number',full:true},
   {k:'dy',l:'Dividend Yield (%)',type:'number'},{k:'roe',l:'ROE (%)',type:'number'},
   {k:'pl',l:'P/L',type:'number'},{k:'pvp',l:'P/VP',type:'number'}
 ];
@@ -1323,7 +1324,7 @@ function renderAcoes(){
   ].map(k=>`<div class="kpi"><div class="lbl">${kpiIco(k[0])}${k[0]}</div><div class="val">${k[1]}</div><div class="delta ${k[3]}">${k[2]}</div></div>`).join('');
   const q=($('#acFiltro').value||'').toLowerCase();
   const rows=S.acoes.filter(a=>(a.ticker+a.empresa+a.setor).toLowerCase().includes(q));
-  $('#acTbl').innerHTML=`<thead><tr><th>Ticker</th><th>Setor</th><th class="num">Qtd</th><th class="num">PM</th><th class="num">Atual</th><th class="num">Patrimônio</th><th class="num">Rent.</th><th class="num">Proventos</th><th class="num">YoC</th><th class="num">P. justo</th><th class="num">Margem</th><th class="num">DY</th><th class="num">ROE</th><th class="num">P/L</th><th class="num">Score</th><th></th></tr></thead><tbody>`+
+  $('#acTbl').innerHTML=`<thead><tr><th>Ticker</th><th>Setor</th><th class="num">Qtd</th><th class="num">PM</th><th class="num">Atual</th><th class="num">Patrimônio</th><th class="num">Rent.</th><th class="num">Proventos</th><th class="num">YoC</th><th class="num">P. justo</th><th class="num">Margem</th><th class="num" title="Média dos proventos por ação dos últimos 6 anos ÷ 6%">Teto médio</th><th class="num" title="Proventos esperados por ação ÷ 6%">Teto proj.</th><th class="num">DY</th><th class="num">ROE</th><th class="num">P/L</th><th class="num">Score</th><th></th></tr></thead><tbody>`+
   rows.map(a=>{const c=calcAcao(a);return `<tr>
     <td><span class="tkr">${esc(a.ticker)}</span><br><span style="font-size:11px;color:var(--muted)">${esc(a.empresa)}</span>${opUltima(a)}</td>
     <td><span class="chip gray">${setorIco(a.setor)}${esc(a.setor)}</span></td>
@@ -1333,6 +1334,7 @@ function renderAcoes(){
     <td class="num">${brl(c.prov)}</td><td class="num">${num(c.yoc)}%</td>
     <td class="num">${a.pjusto?num(a.pjusto):'—'}</td>
     <td class="num ${c.marg>0?'up':'down'}">${c.marg!=null?pct(c.marg):'—'}</td>
+    ${tetoCels(a)}
     <td class="num">${a.dy?num(a.dy)+'%':'—'}</td><td class="num">${a.roe?num(a.roe)+'%':'—'}</td><td class="num">${a.pl?num(a.pl):'—'}</td>
     <td class="num"><span class="score ${c.score>=65?'up':c.score>=45?'amber':'down'}">${c.score}</span></td>
     <td style="white-space:nowrap"><span class="mov-btns"><button class="mov-btn mais" data-op="${a.id}:C" title="Registrar compra" aria-label="Registrar compra">+</button><button class="mov-btn menos" data-op="${a.id}:V" title="Registrar venda" aria-label="Registrar venda">−</button></span><button class="btn ghost sm" data-edit="${a.id}">Editar</button></td></tr>`;}).join('')+'</tbody>';
@@ -3041,7 +3043,8 @@ function adicionarWatch(tickers){
 }
 // Watchlist: editar e remover (antes não havia como tirar empresas da lista)
 const WATCH_FIELDS=[{k:'ticker',l:'Ticker'},{k:'empresa',l:'Empresa'},{k:'setor',l:'Setor'},{k:'px',l:'Preço (R$)',type:'number'},
-  {k:'pjusto',l:'Preço justo (R$)',type:'number'},{k:'dy',l:'DY (%)',type:'number'},{k:'pl',l:'P/L',type:'number'},{k:'roe',l:'ROE (%)',type:'number'}];
+  {k:'pjusto',l:'Preço justo (R$)',type:'number'},{k:'dy',l:'DY (%)',type:'number'},{k:'pl',l:'P/L',type:'number'},{k:'roe',l:'ROE (%)',type:'number'},
+  {k:'dpaProj',l:'Dividendo projetado por ação no ano (R$) — p/ teto projetivo; vazio = últimos 12 meses',type:'number',full:true}];
 // Filtro da watchlist por setor (+ busca por ticker/empresa); o setor escolhido fica salvo
 function filtroWatchSetores(){
   const sel=$('#watchSetor'); if(!sel) return;
@@ -3055,12 +3058,12 @@ function renderWatch(){
   const fs=S.watchFiltro||'', q=($('#watchBusca')?.value||'').trim().toLowerCase();
   const vis=S.watch.map((w,i)=>({w,i})).filter(({w})=>(!fs||(w.setor||'Sem setor')===fs)&&(!q||(w.ticker+' '+(w.empresa||'')).toLowerCase().includes(q)));
   const c=$('#watchCont'); if(c) c.textContent=(fs||q)?`${vis.length} de ${S.watch.length} empresas`:`${S.watch.length} empresa${S.watch.length===1?'':'s'}`;
-  $('#radarTbl').innerHTML=`<thead><tr><th>Ticker</th><th>Setor</th><th class="num">Preço</th><th class="num">P. justo</th><th class="num">Margem</th><th class="num">DY</th><th class="num">P/L</th><th class="num">ROE</th><th class="num" title="Premissas de compra atendidas">Premissas</th><th></th></tr></thead><tbody>`+
-  (vis.map(({w,i})=>{const m=(w.pjusto&&w.px)?(w.pjusto/w.px-1)*100:null;return `<tr><td><span class="tkr">${esc(w.ticker)}</span><br><span style="font-size:11px;color:var(--muted)">${esc(w.empresa||'')}</span></td><td><span class="chip gray">${setorIco(w.setor)}${esc(w.setor||'—')}</span></td><td class="num">${num(w.px)}</td><td class="num">${num(w.pjusto)}</td><td class="num ${m!=null?(m>0?'up':'down'):''}">${m!=null?pct(m):'—'}</td><td class="num">${w.dy!=null?num(w.dy)+'%':'—'}</td><td class="num">${num(w.pl)}</td><td class="num">${w.roe!=null?num(w.roe)+'%':'—'}</td><td class="num"><button class="prem-btn" data-wprem="${i}" title="Avaliar pelas premissas">${premChip(w)}</button></td><td style="width:1%;white-space:nowrap"><button class="btn ghost sm" data-wedit="${i}">Editar</button></td></tr>`;}).join('')||`<tr><td colspan="10" class="empty">${S.watch.length?'Nenhuma empresa da watchlist com esse filtro.':'Watchlist vazia — pesquise um setor acima e adicione empresas.'}</td></tr>`)+'</tbody>';
+  $('#radarTbl').innerHTML=`<thead><tr><th>Ticker</th><th>Setor</th><th class="num">Preço</th><th class="num">P. justo</th><th class="num">Margem</th><th class="num" title="Média dos proventos por ação dos últimos 6 anos ÷ 6%">Teto médio</th><th class="num" title="Proventos esperados por ação ÷ 6%">Teto proj.</th><th class="num">DY</th><th class="num">P/L</th><th class="num">ROE</th><th class="num" title="Premissas de compra atendidas">Premissas</th><th></th></tr></thead><tbody>`+
+  (vis.map(({w,i})=>{const m=(w.pjusto&&w.px)?(w.pjusto/w.px-1)*100:null;return `<tr><td><span class="tkr">${esc(w.ticker)}</span><br><span style="font-size:11px;color:var(--muted)">${esc(w.empresa||'')}</span></td><td><span class="chip gray">${setorIco(w.setor)}${esc(w.setor||'—')}</span></td><td class="num">${num(w.px)}</td><td class="num">${num(w.pjusto)}</td><td class="num ${m!=null?(m>0?'up':'down'):''}">${m!=null?pct(m):'—'}</td>${tetoCels(w)}<td class="num">${w.dy!=null?num(w.dy)+'%':'—'}</td><td class="num">${num(w.pl)}</td><td class="num">${w.roe!=null?num(w.roe)+'%':'—'}</td><td class="num"><button class="prem-btn" data-wprem="${i}" title="Avaliar pelas premissas">${premChip(w)}</button></td><td style="width:1%;white-space:nowrap"><button class="btn ghost sm" data-wedit="${i}">Editar</button></td></tr>`;}).join('')||`<tr><td colspan="12" class="empty">${S.watch.length?'Nenhuma empresa da watchlist com esse filtro.':'Watchlist vazia — pesquise um setor acima e adicione empresas.'}</td></tr>`)+'</tbody>';
   $$('#radarTbl [data-wprem]').forEach(b=>b.onclick=()=>avaliarEmpresa(S.watch[+b.dataset.wprem]));
   $$('#radarTbl [data-wedit]').forEach(b=>b.onclick=()=>{ const w=S.watch[+b.dataset.wedit];
     openModal({title:'Editar '+w.ticker+' (watchlist)',fields:WATCH_FIELDS,values:w,
-      onSave:v=>{ const antes=snapFund(w); Object.assign(w,v,{ticker:String(v.ticker).toUpperCase(),pjusto:v.pjusto||null,dy:v.dy||null,roe:v.roe||null,pl:v.pl||null}); marcarManual(w,antes); renderWatch(); },
+      onSave:v=>{ const antes=snapFund(w); Object.assign(w,v,{ticker:String(v.ticker).toUpperCase(),pjusto:v.pjusto||null,dy:v.dy||null,roe:v.roe||null,pl:v.pl||null,dpaProj:v.dpaProj||null}); marcarManual(w,antes); renderWatch(); },
       onDelete:()=>{ S.watch=S.watch.filter(x=>x!==w); renderWatch(); if(setorRes.length) renderSetorRes(); }}); });
 }
 preencherSetores();
@@ -3321,7 +3324,50 @@ function fundStatus(){
   else el.innerHTML='Indicadores automáticos ainda não disponíveis — a rotina diária do GitHub (Actions → "Atualizar fundamentos") ainda não gerou o arquivo fundamentos.json'+(S.fundErro?' ('+esc(S.fundErro)+')':'')+'.';
 }
 
+/* ---------- Preço teto médio e projetivo (proventos.json) ----------
+   A rotina do GitHub também grava proventos.json: proventos por ação (dividendos + JCP,
+   por data-com) de cada empresa com liquidez, lidos do Fundamentus.
+   · Teto médio    = média simples dos proventos por ação dos últimos 6 anos completos ÷ 6%
+   · Teto projetivo = proventos esperados no ano (ou no próximo, se o deste já foi pago) ÷ 6%.
+     Usa o valor que você informar em "Dividendo projetado"; sem ele, estima pelos últimos 12 meses. */
+const TETO_YIELD=6, TETO_ANOS=6;
+const PROV_URLS=['https://raw.githubusercontent.com/guilanze/cockpit-liberdade/main/proventos.json','proventos.json'];
+async function carregarProvHist(forcar){
+  if(!forcar&&S.provHistLido&&Date.now()-new Date(S.provHistLido)<6*3600*1000&&S.provHist) return false;
+  for(const u of PROV_URLS){
+    try{ const r=await fetch(u+(u.startsWith('http')?'?t='+Math.floor(Date.now()/3e5):''),{cache:'no-store'}); if(!r.ok) continue;
+      const j=await r.json(); if(!j||!j.d) continue;
+      S.provHist=j; S.provHistLido=new Date().toISOString(); save(); return true; }catch(_){}
+  }
+  return false;
+}
+function tetos(x){
+  const h=S.provHist?.d?.[String(x.ticker||'').toUpperCase()]||null, ano=new Date().getFullYear();
+  const anos=[]; for(let y=ano-TETO_ANOS;y<ano;y++) anos.push(y);           // 6 anos completos (ex.: 2020–2025)
+  const vals=anos.map(y=>+(h?.a?.[y])||0), media=h?vals.reduce((a,b)=>a+b,0)/TETO_ANOS:null;
+  const curto=h&&h.ini&&h.ini>anos[0];
+  const manual=+x.dpaProj>0?+x.dpaProj:null, est=h&&h.u12>0?h.u12:null;
+  const dpaP=manual??est;
+  return {h,anos,vals,media,curto,
+    medio:media>0?media/(TETO_YIELD/100):null,
+    proj:dpaP?dpaP/(TETO_YIELD/100):null, dpaP, projFonte:manual?'informado por você':est?'estimado pelos proventos dos últimos 12 meses':null,
+    anoAtual:+(h?.a?.[ano])||0};
+}
+// célula: valor do teto + margem até o preço atual (verde = cotação abaixo do teto)
+function tetoCel(teto,px,tip){
+  if(!teto) return `<td class="num" title="${esc(tip)}">—</td>`;
+  const m=px?(teto/px-1)*100:null;
+  return `<td class="num" title="${esc(tip)}">${num(teto)}${m!=null?`<br><span style="font-size:11px" class="${m>=0?'up':'down'}">${pct(m)}</span>`:''}</td>`;
+}
+function tetoCels(x){
+  const t=tetos(x);
+  const tipM=t.h?`Média ${t.anos[0]}–${t.anos[t.anos.length-1]}: R$ ${num(t.media)}/ação ÷ ${TETO_YIELD}%\n`+t.anos.map((y,k)=>y+': R$ '+num(t.vals[k])).join('\n')+(t.curto?`\nAtenção: histórico só a partir de ${t.h.ini} — anos sem proventos contam como zero.`:''):'Sem histórico de proventos no arquivo (empresa sem liquidez ou rotina ainda não rodou).';
+  const tipP=t.dpaP?`R$ ${num(t.dpaP)}/ação (${t.projFonte}) ÷ ${TETO_YIELD}%`+(t.h?`\nDeclarado em ${new Date().getFullYear()} até agora: R$ ${num(t.anoAtual)}/ação`:'')+(+x.dpaProj>0?'':'\nInforme a expectativa da empresa em Editar › Dividendo projetado.'):'Informe o dividendo projetado por ação em Editar.';
+  return tetoCel(t.medio,+x.px,tipM)+tetoCel(t.proj,+x.px,tipP)+'';
+}
+
 /* ---------- Boot ---------- */
+carregarProvHist().then(ok=>{ if(ok&&$('#mod-acoes')?.classList.contains('on')) renderAcoes(); }).catch(()=>{});
 carregarFund().then(ok=>{ if(ok){ refreshCurrentModule(); if($('#ac-radar')?.classList.contains('on')) renderWatch(); if($('#ac-prem')?.classList.contains('on')) renderPremissas(); } }).catch(()=>{});
 if(!S.premissas){ S.premissas=structuredClone(PREM_SEED); save(); }
 if(!S.taxasAt || Date.now()-new Date(S.taxasAt)>6*3600*1000) atualizarTaxasBCB().then(f=>{ if(f.length){ renderTape(); refreshCurrentModule(); quotesSub(); } }).catch(()=>{});
