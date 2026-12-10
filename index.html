@@ -198,6 +198,8 @@ td.num,th.num{text-align:right;font-family:var(--font-mono)}
 .ask{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;width:min(420px,calc(100vw - 32px));box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .ask p{font-size:13.5px;line-height:1.5;margin:0 0 16px}
 .ask .acts{display:flex;gap:8px;justify-content:flex-end}
+.restore-bar{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:92;background:var(--surface);border:1px solid var(--amber);border-radius:var(--r-lg);padding:14px 16px;width:min(560px,calc(100vw - 32px));box-shadow:0 16px 40px rgba(0,0,0,.2);font-size:13px;line-height:1.5}
+.restore-bar .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);font-size:13px;padding:10px 16px;border-radius:10px;z-index:95;max-width:calc(100vw - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .modal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);width:min(560px,92vw);max-height:86vh;overflow-y:auto;padding:22px;box-shadow:var(--shadow)}
 .modal h3{font-family:var(--font-display);font-size:16px;margin-bottom:14px}
@@ -398,6 +400,8 @@ canvas{max-width:100%}
     <button id="expBtn" title="Baixar um backup (.json) com todos os seus dados">⤓ Exportar</button>
     <button id="impBtn" title="Carregar um backup (.json) exportado do arquivo ou do link">⤒ Importar</button>
     <input type="file" id="impFile" accept=".json,application/json" hidden>
+    <button id="autoBtn" style="flex:1 0 100%" title="Grava automaticamente um arquivo .json no seu computador a cada alteração">💾 Backup automático</button>
+    <div id="autoSt" style="flex:1 0 100%;font-size:10.5px;color:var(--faint);text-align:center;min-height:13px;cursor:pointer"></div>
     <div id="syncSt" style="flex:1 0 100%;font-size:10.5px;color:var(--faint);text-align:center;min-height:13px"></div>
   </div>
 </nav>
@@ -842,7 +846,65 @@ function normalizeObjetivos(){
     if(!O.controleMensal.linhas[m.chave]) O.controleMensal.linhas[m.chave]={necessario:Array(12).fill(0),investido:Array(12).fill(0)};
   });
 }
-function save(){ const j=JSON.stringify(S); try{ localStorage.setItem(KEY,j); }catch(_){} syncPush(j); }
+const SEM_DADOS=(()=>{ try{ return localStorage.getItem(KEY)==null; }catch(_){ return true; } })();
+function save(){ const j=JSON.stringify(S); try{ localStorage.setItem(KEY,j); }catch(_){} syncPush(j); autoAgendar(); }
+/* ---------- Backup automático em arquivo ----------
+   Os dados ficam no armazenamento do navegador para este endereço; se o Chrome limpar os
+   dados do site (limpeza ao fechar, "Limpar dados de navegação", outro perfil), somem.
+   Aqui a página grava, a cada alteração, um .json escolhido por você no computador (de
+   preferência numa pasta do OneDrive/Google Drive) e oferece restaurar quando abre vazia. */
+const AUTO={h:null,timer:null};
+function idbKV(modo,fn){ return new Promise((res,rej)=>{ let rq; try{ rq=indexedDB.open('cockpitLib',1); }catch(e){ rej(e); return; }
+  rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');
+  rq.onsuccess=()=>{ try{ const tx=rq.result.transaction('kv',modo), r=fn(tx.objectStore('kv')); tx.oncomplete=()=>res(r?r.result:undefined); tx.onerror=()=>rej(tx.error); }catch(e){ rej(e); } };
+  rq.onerror=()=>rej(rq.error); }); }
+function autoMsg(t){ const el=document.getElementById('autoSt'); if(el) el.textContent=t; }
+function autoAgendar(){ if(!AUTO.h) return; clearTimeout(AUTO.timer); AUTO.timer=setTimeout(autoEscrever,1500); }
+async function autoEscrever(pedir){
+  if(!AUTO.h) return false;
+  try{
+    let perm=await AUTO.h.queryPermission({mode:'readwrite'});
+    if(perm!=='granted'&&pedir) perm=await AUTO.h.requestPermission({mode:'readwrite'});
+    if(perm!=='granted'){ autoMsg('⚠ backup automático pausado — clique aqui para retomar'); return false; }
+    const w=await AUTO.h.createWritable(); await w.write(JSON.stringify(S,null,1)); await w.close();
+    autoMsg('💾 backup salvo em '+AUTO.h.name+' · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})); return true;
+  }catch(e){ autoMsg('⚠ não consegui gravar o backup ('+(e.name||'erro')+') — clique para escolher o arquivo de novo'); return false; }
+}
+async function autoAtivar(){
+  if(!window.showSaveFilePicker){ avisar('Este navegador não permite backup automático em arquivo. Use o Chrome ou o Edge no computador — ou o ⤓ Exportar.'); return; }
+  try{
+    const h=await showSaveFilePicker({suggestedName:'cockpit-liberdade-backup.json',types:[{description:'Backup do Cockpit Liberdade',accept:{'application/json':['.json']}}]});
+    AUTO.h=h; try{ await idbKV('readwrite',st=>st.put(h,'backupHandle')); }catch(_){}
+    if(await autoEscrever(true)) avisar('Backup automático ativado: a cada alteração o arquivo '+h.name+' é atualizado.');
+  }catch(e){ if(e.name!=='AbortError') avisar('Não foi possível ativar o backup automático: '+e.message); }
+}
+async function autoRestaurar(h){
+  try{
+    let perm=await h.queryPermission({mode:'read'}); if(perm!=='granted') perm=await h.requestPermission({mode:'read'});
+    if(perm!=='granted') return false;
+    const txt=await (await h.getFile()).text(); const o=JSON.parse(txt);
+    if(!o||typeof o!=='object'||!('empreendimentos' in o||'objetivos' in o)) throw new Error('arquivo não é um backup do Cockpit');
+    aplicarEstado(JSON.stringify(o)); save(); goto('dash'); avisar('Dados restaurados do backup automático.'); return true;
+  }catch(e){ avisar('Não consegui restaurar: '+e.message); return false; }
+}
+function barraRestaurar(h){
+  const bar=document.createElement('div'); bar.className='restore-bar'; bar.setAttribute('role','alertdialog');
+  bar.innerHTML=`<b>Este navegador está sem os seus dados do Cockpit.</b><div style="color:var(--muted);margin-top:4px">Os dados ficam guardados no navegador, não no site — se o Chrome limpou os dados do site ou você abriu outro perfil/computador, eles não aparecem aqui. Restaure pelo seu backup:</div>
+    <div class="acts">${h?`<button class="btn primary sm" data-r="auto">Restaurar do backup automático (${esc(h.name)})</button>`:''}<button class="btn ${h?'':'primary'} sm" data-r="imp">Importar arquivo de backup (.json)</button><button class="btn ghost sm" data-r="x">Começar do zero</button></div>`;
+  bar.addEventListener('click',async ev=>{ const a=ev.target.closest('[data-r]'); if(!a) return;
+    if(a.dataset.r==='auto'){ if(await autoRestaurar(h)) bar.remove(); }
+    else if(a.dataset.r==='imp'){ $('#impFile').click(); bar.remove(); }
+    else bar.remove(); });
+  document.body.appendChild(bar);
+}
+(async()=>{
+  try{ if(navigator.storage&&navigator.storage.persist) await navigator.storage.persist(); }catch(_){}
+  let h=null; try{ h=await idbKV('readonly',st=>st.get('backupHandle')); }catch(_){}
+  if(h){ AUTO.h=h; const perm=await h.queryPermission({mode:'readwrite'}).catch(()=>'denied');
+    autoMsg(perm==='granted'?'💾 backup automático ativo · '+h.name:'⚠ backup automático pausado — clique aqui para retomar'); }
+  else if(window.showSaveFilePicker) autoMsg('sem backup automático — clique em 💾 para ativar');
+  if(SEM_DADOS && !(window.claude&&typeof window.claude.use==='function')) setTimeout(()=>barraRestaurar(h),400);
+})();
 /* ---------- Sincronização na nuvem (quando aberto pelo link do Claude) ----------
    No link publicado, o estado inteiro fica num documento privado seu no banco do
    artefato (data/users/<seu id>/cockpit) — só você lê. Assim os dados sobrevivem às
@@ -1081,6 +1143,8 @@ document.addEventListener('keydown',e=>{
 $('#themeBtn').onclick=()=>{ const h=document.documentElement; h.dataset.theme=h.dataset.theme==='dark'?'marfim':'dark'; try{localStorage.setItem('libTheme2',h.dataset.theme);}catch(e){} refreshCurrentModule(); renderChartsAc(); renderFiiCharts(); if($('#mod-proventos').classList.contains('on')){ renderProv(); renderProvFii(); } };
 document.documentElement.dataset.theme=(()=>{ try{ return localStorage.getItem('libTheme2')||'marfim'; }catch(e){ return 'marfim'; } })();
 $('#expBtn').onclick=exportarDados;
+$('#autoBtn').onclick=autoAtivar;
+$('#autoSt').onclick=()=>{ if(AUTO.h) autoEscrever(true); else autoAtivar(); };
 $('#impBtn').onclick=()=>$('#impFile').click();
 $('#impFile').onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=''; if(!f) return;
   let o; try{ o=JSON.parse(await f.text()); }catch(_){ alert('Arquivo inválido: não é um backup do Cockpit.'); return; }
