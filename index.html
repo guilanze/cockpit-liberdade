@@ -784,11 +784,15 @@ function load(){ try{ S=JSON.parse(localStorage.getItem(KEY))||structuredClone(S
   if(!S.migFin2){ // v19: condições da simulação Itaú (17/09/2026) — R$ 100 mil + ITBI incorporado
     const ap=S.empreendimentos.find(x=>x.id==='airbnb');
     if(ap){
-      ap.financiamento={valor:113054,taxa:11.70,taxaNominal:11.12,cet:13.42,prazo:240,sistema:'SAC',inicio:'2026-10',dia:30,seguro:0,tarifa:0,iof:3735.48,banco:'Itaú',tabela:'itau-2026-09'};
+      ap.financiamento={valor:113054,taxa:11.70,taxaNominal:11.12,cet:13.42,prazo:240,sistema:'SAC',inicio:'2026-11',dia:30,seguro:0,tarifa:0,iof:3735.48,banco:'Itaú',tabela:'itau-2026-09'};
       const dc=(ap.etapas||[]).find(x=>x.id==='docs');
       if(dc && !(dc.lancs||[]).some(l=>l.id==='itbi')) (dc.lancs=dc.lancs||[]).push({id:'itbi',d:'',desc:'ITBI 5% (incorporado ao financiamento)',valor:13054,financiado:true});
     }
     S.migFin2=true;
+  }
+  if(!S.migFin4){ // 1ª parcela do financiamento Itaú vence em nov/2026 (não out/2026)
+    (S.empreendimentos||[]).forEach(e=>{ const f=e.financiamento; if(f&&f.tabela==='itau-2026-09'&&f.inicio==='2026-10') f.inicio='2026-11'; });
+    S.migFin4=true;
   }
   if(!S.migFerva1){ // v20: Ferva Drinks é sociedade (Guilherme + Thiago) — controle do projeto, fora do patrimônio.
     // A parte do Guilherme já é controlada em Metas & Aportes › Aposentadoria.
